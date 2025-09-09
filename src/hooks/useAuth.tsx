@@ -29,18 +29,42 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [loading, setLoading] = useState(true);
   const [isInitialized, setIsInitialized] = useState(false);
 
-  const fetchProfile = useCallback(async (userId: string) => {
+  const fetchProfile = useCallback(async (userId: string, userEmail?: string) => {
     try {
       console.log('Fetching profile for user:', userId);
       const { data, error } = await supabase
         .from('profiles')
         .select('*')
         .eq('user_id', userId)
-        .single();
+        .maybeSingle();
       
       if (error) {
         console.error('Profile fetch error:', error);
         setProfile(null);
+        return;
+      }
+      
+      // If no profile exists, create one
+      if (!data && userEmail) {
+        console.log('No profile found, creating new profile for:', userEmail);
+        const { data: newProfile, error: createError } = await supabase
+          .from('profiles')
+          .insert({
+            user_id: userId,
+            email: userEmail,
+            role: 'cafe_owner'
+          })
+          .select()
+          .single();
+          
+        if (createError) {
+          console.error('Error creating profile:', createError);
+          setProfile(null);
+          return;
+        }
+        
+        console.log('Profile created successfully:', newProfile);
+        setProfile(newProfile);
         return;
       }
       
@@ -66,7 +90,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           console.log('Initial session found for user:', initialSession.user.id);
           setUser(initialSession.user);
           setSession(initialSession);
-          await fetchProfile(initialSession.user.id);
+          await fetchProfile(initialSession.user.id, initialSession.user.email);
         } else {
           console.log('No initial session found');
           setUser(null);
@@ -101,7 +125,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         } else if (event === 'SIGNED_IN' && session?.user) {
           setUser(session.user);
           setSession(session);
-          await fetchProfile(session.user.id);
+          await fetchProfile(session.user.id, session.user.email);
           setLoading(false);
         }
       });
