@@ -6,6 +6,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import { toast } from '@/hooks/use-toast';
+import CreateCafeForm from '@/components/cafe/CreateCafeForm';
+import MenuManagement from '@/components/menu/MenuManagement';
 
 interface Cafe {
   id: string;
@@ -147,17 +149,10 @@ export default function CafeOwnerDashboard() {
             <h1 className="text-3xl font-bold">Cafe Owner Dashboard</h1>
             <Button onClick={signOut} variant="outline">Sign Out</Button>
           </div>
-          <Card>
-            <CardHeader>
-              <CardTitle>Setup Required</CardTitle>
-              <CardDescription>
-                You need to create a cafe first to access the dashboard
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Button>Create Cafe</Button>
-            </CardContent>
-          </Card>
+          <CreateCafeForm onCafeCreated={() => {
+            // Refresh the page to reload with new cafe data
+            window.location.reload();
+          }} />
         </div>
       </div>
     );
@@ -304,17 +299,7 @@ export default function CafeOwnerDashboard() {
           </TabsContent>
 
           <TabsContent value="menu">
-            <Card>
-              <CardHeader>
-                <CardTitle>Menu Management</CardTitle>
-                <CardDescription>
-                  Manage your menu items and categories
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <p className="text-muted-foreground">Menu management coming soon...</p>
-              </CardContent>
-            </Card>
+            <MenuManagement />
           </TabsContent>
 
           <TabsContent value="tables">
