@@ -15,8 +15,7 @@ export const ProtectedRoute = ({
 }: ProtectedRouteProps) => {
   const { user, profile, loading } = useAuth();
 
-  console.log('ProtectedRoute - Loading:', loading, 'User:', !!user, 'Profile role:', profile?.role, 'Required:', requiredRole);
-
+  // Always show loading first
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center">
@@ -28,16 +27,32 @@ export const ProtectedRoute = ({
     );
   }
 
+  // Check authentication
   if (requireAuth && !user) {
     console.log('ProtectedRoute - No user, redirecting to auth');
     return <Navigate to="/auth" replace />;
   }
 
-  if (requiredRole && (!profile || profile.role !== requiredRole)) {
-    console.log('ProtectedRoute - Role mismatch or no profile. Has profile:', !!profile, 'Role:', profile?.role, 'Required:', requiredRole);
-    return <Navigate to="/unauthorized" replace />;
+  // Check role requirement
+  if (requiredRole) {
+    if (!profile) {
+      console.log('ProtectedRoute - No profile loaded yet');
+      return (
+        <div className="flex min-h-screen items-center justify-center">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
+            <p className="text-muted-foreground">Loading profile...</p>
+          </div>
+        </div>
+      );
+    }
+
+    if (profile.role !== requiredRole) {
+      console.log('ProtectedRoute - Role mismatch. Has:', profile.role, 'Needs:', requiredRole);
+      return <Navigate to="/unauthorized" replace />;
+    }
   }
 
-  console.log('ProtectedRoute - Access granted');
+  console.log('ProtectedRoute - Access granted for role:', profile?.role);
   return <>{children}</>;
 };

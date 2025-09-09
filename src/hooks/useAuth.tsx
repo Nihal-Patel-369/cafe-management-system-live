@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, ReactNode, useCallback } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -27,8 +27,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
+  const [isInitialized, setIsInitialized] = useState(false);
 
-  const fetchProfile = async (userId: string) => {
+  const fetchProfile = useCallback(async (userId: string) => {
     try {
       console.log('Fetching profile for user:', userId);
       const { data, error } = await supabase
@@ -49,46 +50,72 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       console.error('Error fetching profile:', error);
       setProfile(null);
     }
-  };
+  }, []);
 
   useEffect(() => {
     let mounted = true;
     
-    const handleAuthChange = async (event: string, session: Session | null) => {
-      if (!mounted) return;
-      
-      console.log('Auth event:', event, 'User ID:', session?.user?.id);
-      
-      if (session?.user) {
-        setUser(session.user);
-        setSession(session);
-        await fetchProfile(session.user.id);
-      } else {
-        setUser(null);
-        setSession(null);
-        setProfile(null);
+    const initializeAuth = async () => {
+      try {
+        // Get initial session
+        const { data: { session: initialSession } } = await supabase.auth.getSession();
+        
+        if (!mounted) return;
+        
+        if (initialSession?.user) {
+          console.log('Initial session found for user:', initialSession.user.id);
+          setUser(initialSession.user);
+          setSession(initialSession);
+          await fetchProfile(initialSession.user.id);
+        } else {
+          console.log('No initial session found');
+          setUser(null);
+          setSession(null);
+          setProfile(null);
+        }
+        
+        setLoading(false);
+        setIsInitialized(true);
+      } catch (error) {
+        console.error('Error initializing auth:', error);
+        setLoading(false);
+        setIsInitialized(true);
       }
+    };
+
+    // Only set up listener after initialization
+    const setupListener = () => {
+      if (!isInitialized) return;
       
-      setLoading(false);
+      console.log('Setting up auth listener');
+      const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+        if (!mounted) return;
+        
+        console.log('Auth state change:', event);
+        
+        if (event === 'SIGNED_OUT' || !session) {
+          setUser(null);
+          setSession(null);
+          setProfile(null);
+          setLoading(false);
+        } else if (event === 'SIGNED_IN' && session?.user) {
+          setUser(session.user);
+          setSession(session);
+          await fetchProfile(session.user.id);
+          setLoading(false);
+        }
+      });
+
+      return () => subscription.unsubscribe();
     };
 
-    // Get initial session
-    const getInitialSession = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      await handleAuthChange('INITIAL_SESSION', session);
-    };
-
-    // Set up listener
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(handleAuthChange);
-
-    // Get initial session
-    getInitialSession();
+    // Initialize first, then setup listener
+    initializeAuth().then(setupListener);
 
     return () => {
       mounted = false;
-      subscription.unsubscribe();
     };
-  }, []);
+  }, [isInitialized, fetchProfile]);
 
   const signUp = async (email: string, password: string) => {
     const redirectUrl = `${window.location.origin}/`;
@@ -105,15 +132,21 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const signIn = async (email: string, password: string) => {
+    setLoading(true);
     const { error } = await supabase.auth.signInWithPassword({
       email,
       password
     });
     
+    if (error) {
+      setLoading(false);
+    }
+    
     return { error };
   };
 
   const signOut = async () => {
+    setLoading(true);
     await supabase.auth.signOut();
   };
 

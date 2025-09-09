@@ -1,11 +1,15 @@
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
+import { useEffect } from 'react';
 
 export default function Dashboard() {
-  const { profile, loading } = useAuth();
+  const { profile, loading, user } = useAuth();
 
-  console.log('Dashboard - Loading:', loading, 'Profile:', profile);
+  useEffect(() => {
+    console.log('Dashboard render - Loading:', loading, 'User:', !!user, 'Profile:', profile);
+  }, [loading, user, profile]);
 
+  // Show loading state
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center">
@@ -17,37 +21,52 @@ export default function Dashboard() {
     );
   }
 
-  if (!profile) {
-    console.log('Dashboard - No profile, redirecting to auth');
+  // No user means not authenticated
+  if (!user) {
+    console.log('Dashboard - No user, redirecting to auth');
     return <Navigate to="/auth" replace />;
   }
 
-  console.log('Dashboard - Profile role:', profile.role);
+  // No profile yet, but user exists - wait a bit more or show error
+  if (!profile) {
+    console.log('Dashboard - User exists but no profile found');
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
+          <p className="text-muted-foreground">Loading profile...</p>
+        </div>
+      </div>
+    );
+  }
+
+  console.log('Dashboard - Checking role redirect for:', profile.role);
 
   // Redirect based on role
-  if (profile.role === 'super_admin') {
-    console.log('Dashboard - Redirecting to admin');
-    return <Navigate to="/admin" replace />;
+  switch (profile.role) {
+    case 'super_admin':
+      console.log('Dashboard - Redirecting to admin dashboard');
+      return <Navigate to="/admin" replace />;
+    
+    case 'cafe_owner':
+      console.log('Dashboard - Redirecting to cafe owner dashboard');
+      return <Navigate to="/cafe-owner" replace />;
+    
+    case 'staff':
+      console.log('Dashboard - Redirecting to staff dashboard');
+      return <Navigate to="/staff" replace />;
+    
+    default:
+      // Customer or unknown role - show basic dashboard
+      console.log('Dashboard - Showing basic dashboard for role:', profile.role);
+      return (
+        <div className="min-h-screen bg-background p-6">
+          <div className="max-w-4xl mx-auto">
+            <h1 className="text-3xl font-bold mb-4">Welcome!</h1>
+            <p className="text-muted-foreground mb-4">Role: {profile.role}</p>
+            <p>Email: {profile.email}</p>
+          </div>
+        </div>
+      );
   }
-  
-  if (profile.role === 'cafe_owner') {
-    console.log('Dashboard - Redirecting to cafe-owner');
-    return <Navigate to="/cafe-owner" replace />;
-  }
-  
-  if (profile.role === 'staff') {
-    console.log('Dashboard - Redirecting to staff');
-    return <Navigate to="/staff" replace />;
-  }
-
-  // For customers or unknown roles - show a basic dashboard
-  return (
-    <div className="min-h-screen bg-background p-6">
-      <div className="max-w-4xl mx-auto">
-        <h1 className="text-3xl font-bold mb-4">Welcome!</h1>
-        <p className="text-muted-foreground mb-4">Role: {profile.role}</p>
-        <p>Email: {profile.email}</p>
-      </div>
-    </div>
-  );
 }
