@@ -15,7 +15,7 @@ export const ProtectedRoute = ({
 }: ProtectedRouteProps) => {
   const { user, profile, loading } = useAuth();
 
-  console.log('ProtectedRoute - Loading:', loading, 'User:', user?.email, 'Profile:', profile, 'Required Role:', requiredRole);
+  console.log('ProtectedRoute - Loading:', loading, 'User:', !!user, 'Profile role:', profile?.role, 'Required:', requiredRole);
 
   if (loading) {
     return (
@@ -33,8 +33,8 @@ export const ProtectedRoute = ({
     return <Navigate to="/auth" replace />;
   }
 
-  if (requiredRole && profile?.role !== requiredRole) {
-    console.log('ProtectedRoute - Role mismatch. Profile role:', profile?.role, 'Required:', requiredRole);
+  if (requiredRole && (!profile || profile.role !== requiredRole)) {
+    console.log('ProtectedRoute - Role mismatch or no profile. Has profile:', !!profile, 'Role:', profile?.role, 'Required:', requiredRole);
     return <Navigate to="/unauthorized" replace />;
   }
 

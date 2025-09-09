@@ -37,7 +37,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         .eq('user_id', userId)
         .single();
       
-      if (error) throw error;
+      if (error) {
+        console.error('Profile fetch error:', error);
+        setProfile(null);
+        return;
+      }
+      
       console.log('Profile fetched successfully:', data);
       setProfile(data);
     } catch (error) {
@@ -47,44 +52,40 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   useEffect(() => {
-    let isMounted = true;
-
-    // Set up auth state listener
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, session) => {
-        if (!isMounted) return;
-        
-        console.log('Auth state changed:', event, session?.user?.id);
-        setSession(session);
-        setUser(session?.user ?? null);
-        
-        if (session?.user && (!profile || profile.user_id !== session.user.id)) {
-          await fetchProfile(session.user.id);
-        } else if (!session?.user) {
-          setProfile(null);
-        }
-        
-        setLoading(false);
-      }
-    );
-
-    // Check for existing session
-    supabase.auth.getSession().then(async ({ data: { session } }) => {
-      if (!isMounted) return;
+    let mounted = true;
+    
+    const handleAuthChange = async (event: string, session: Session | null) => {
+      if (!mounted) return;
       
-      console.log('Initial session check:', session?.user?.id);
-      setSession(session);
-      setUser(session?.user ?? null);
+      console.log('Auth event:', event, 'User ID:', session?.user?.id);
       
       if (session?.user) {
+        setUser(session.user);
+        setSession(session);
         await fetchProfile(session.user.id);
+      } else {
+        setUser(null);
+        setSession(null);
+        setProfile(null);
       }
       
       setLoading(false);
-    });
+    };
+
+    // Get initial session
+    const getInitialSession = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      await handleAuthChange('INITIAL_SESSION', session);
+    };
+
+    // Set up listener
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(handleAuthChange);
+
+    // Get initial session
+    getInitialSession();
 
     return () => {
-      isMounted = false;
+      mounted = false;
       subscription.unsubscribe();
     };
   }, []);
