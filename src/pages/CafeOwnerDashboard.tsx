@@ -35,7 +35,10 @@ export default function CafeOwnerDashboard() {
   const [loading, setLoading] = useState(true);
 
   const fetchCafeData = async () => {
-    if (!profile?.cafe_id) return;
+    if (!profile?.cafe_id) {
+      setLoading(false);
+      return;
+    }
 
     try {
       // Fetch cafe details
