@@ -27,7 +27,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
-  const [isInitialized, setIsInitialized] = useState(false);
 
   const fetchProfile = useCallback(async (userId: string, userEmail?: string) => {
     try {
@@ -79,9 +78,29 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     let mounted = true;
     
+    // Set up auth state listener first
+    console.log('Setting up auth listener');
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+      if (!mounted) return;
+      
+      console.log('Auth state change:', event);
+      
+      if (event === 'SIGNED_OUT' || !session) {
+        setUser(null);
+        setSession(null);
+        setProfile(null);
+        setLoading(false);
+      } else if (event === 'SIGNED_IN' && session?.user) {
+        setUser(session.user);
+        setSession(session);
+        await fetchProfile(session.user.id, session.user.email);
+        setLoading(false);
+      }
+    });
+
+    // Then get initial session
     const initializeAuth = async () => {
       try {
-        // Get initial session
         const { data: { session: initialSession } } = await supabase.auth.getSession();
         
         if (!mounted) return;
@@ -99,47 +118,19 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         }
         
         setLoading(false);
-        setIsInitialized(true);
       } catch (error) {
         console.error('Error initializing auth:', error);
         setLoading(false);
-        setIsInitialized(true);
       }
     };
 
-    // Only set up listener after initialization
-    const setupListener = () => {
-      if (!isInitialized) return;
-      
-      console.log('Setting up auth listener');
-      const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
-        if (!mounted) return;
-        
-        console.log('Auth state change:', event);
-        
-        if (event === 'SIGNED_OUT' || !session) {
-          setUser(null);
-          setSession(null);
-          setProfile(null);
-          setLoading(false);
-        } else if (event === 'SIGNED_IN' && session?.user) {
-          setUser(session.user);
-          setSession(session);
-          await fetchProfile(session.user.id, session.user.email);
-          setLoading(false);
-        }
-      });
-
-      return () => subscription.unsubscribe();
-    };
-
-    // Initialize first, then setup listener
-    initializeAuth().then(setupListener);
+    initializeAuth();
 
     return () => {
       mounted = false;
+      subscription.unsubscribe();
     };
-  }, [isInitialized, fetchProfile]);
+  }, [fetchProfile]);
 
   const signUp = async (email: string, password: string) => {
     const redirectUrl = `${window.location.origin}/`;
