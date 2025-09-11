@@ -80,20 +80,25 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     
     // Set up auth state listener first
     console.log('Setting up auth listener');
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (!mounted) return;
       
       console.log('Auth state change:', event);
       
       if (event === 'SIGNED_OUT' || !session) {
         setUser(null);
-        setSession(null);
+        setSession(session);
         setProfile(null);
         setLoading(false);
-      } else if (event === 'SIGNED_IN' && session?.user) {
+      } else if (session?.user) {
         setUser(session.user);
         setSession(session);
-        await fetchProfile(session.user.id, session.user.email);
+        // Defer the profile fetch to avoid auth callback deadlock
+        setTimeout(() => {
+          if (mounted) {
+            fetchProfile(session.user.id, session.user.email);
+          }
+        }, 0);
         setLoading(false);
       }
     });
