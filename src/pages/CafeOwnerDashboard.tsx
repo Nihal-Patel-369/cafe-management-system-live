@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -35,7 +35,7 @@ export default function CafeOwnerDashboard() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const fetchCafeData = async () => {
+  const fetchCafeData = useCallback(async () => {
     if (!profile?.cafe_id) {
       setLoading(false);
       return;
@@ -72,7 +72,7 @@ export default function CafeOwnerDashboard() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [profile?.cafe_id]);
 
   const updateOrderStatus = async (orderId: string, newStatus: 'received' | 'preparing' | 'ready' | 'served') => {
     try {
@@ -132,7 +132,7 @@ export default function CafeOwnerDashboard() {
         supabase.removeChannel(channel);
       };
     }
-  }, [profile?.cafe_id]);
+  }, [fetchCafeData, profile?.cafe_id]);
 
   if (loading) {
     return (
