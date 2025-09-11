@@ -11,6 +11,7 @@ import Dashboard from "./pages/Dashboard";
 import SuperAdminDashboard from "./pages/SuperAdminDashboard";
 import CafeOwnerDashboard from "./pages/CafeOwnerDashboard";
 import StaffDashboard from "./pages/StaffDashboard";
+import PublicMenu from "./pages/PublicMenu";
 import Unauthorized from "./pages/Unauthorized";
 import NotFound from "./pages/NotFound";
 
@@ -27,6 +28,7 @@ const App = () => (
             <Route path="/" element={<Index />} />
             <Route path="/auth" element={<Auth />} />
             <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/menu/:cafeId/:tableId" element={<PublicMenu />} />
             <Route path="/admin" element={
               <ProtectedRoute requiredRole="super_admin">
                 <SuperAdminDashboard />

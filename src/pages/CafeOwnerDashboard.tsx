@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { toast } from '@/hooks/use-toast';
 import CreateCafeForm from '@/components/cafe/CreateCafeForm';
 import MenuManagement from '@/components/menu/MenuManagement';
+import TableManagement from '@/components/table/TableManagement';
 
 interface Cafe {
   id: string;
@@ -306,17 +307,7 @@ export default function CafeOwnerDashboard() {
           </TabsContent>
 
           <TabsContent value="tables">
-            <Card>
-              <CardHeader>
-                <CardTitle>Table Management</CardTitle>
-                <CardDescription>
-                  Manage your tables and QR codes
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <p className="text-muted-foreground">Table management coming soon...</p>
-              </CardContent>
-            </Card>
+            <TableManagement />
           </TabsContent>
 
           <TabsContent value="settings">
