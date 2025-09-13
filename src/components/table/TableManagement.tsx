@@ -10,7 +10,7 @@ import { toast } from '@/hooks/use-toast';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Switch } from '@/components/ui/switch';
 import QRCode from 'qrcode';
-import { Download, Plus, Eye } from 'lucide-react';
+import { Download, Plus, Eye, Trash2 } from 'lucide-react';
 
 interface Table {
   id: string;
@@ -168,6 +168,35 @@ export default function TableManagement() {
     link.click();
   };
 
+  const deleteTable = async (tableId: string, tableLabel: string) => {
+    if (!confirm(`Are you sure you want to delete "${tableLabel}"? This action cannot be undone.`)) {
+      return;
+    }
+
+    try {
+      const { error } = await supabase
+        .from('tables')
+        .delete()
+        .eq('id', tableId);
+
+      if (error) throw error;
+
+      setTables(prev => prev.filter(table => table.id !== tableId));
+
+      toast({
+        title: 'Success',
+        description: 'Table deleted successfully'
+      });
+    } catch (error) {
+      console.error('Error deleting table:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to delete table',
+        variant: 'destructive'
+      });
+    }
+  };
+
   useEffect(() => {
     fetchTables();
   }, [profile?.cafe_id]);
@@ -314,6 +343,17 @@ export default function TableManagement() {
                       checked={table.is_active}
                       onCheckedChange={(checked) => toggleTableStatus(table.id, checked)}
                     />
+                  </div>
+                  
+                  <div className="flex justify-end pt-2">
+                    <Button
+                      size="sm"
+                      variant="destructive"
+                      onClick={() => deleteTable(table.id, table.label)}
+                    >
+                      <Trash2 className="h-4 w-4 mr-1" />
+                      Delete Table
+                    </Button>
                   </div>
                   
                   <p className="text-xs text-muted-foreground">
