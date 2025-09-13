@@ -10,7 +10,7 @@ import { toast } from '@/hooks/use-toast';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Switch } from '@/components/ui/switch';
 import QRCode from 'qrcode';
-import { Download, Plus, Eye, Trash2 } from 'lucide-react';
+import { Download, Plus, Eye, Trash2, RefreshCw } from 'lucide-react';
 
 interface Table {
   id: string;
@@ -293,6 +293,14 @@ export default function TableManagement() {
                         >
                           <Download className="h-4 w-4 mr-1" />
                           Download
+                        </Button>
+                        <Button 
+                          size="sm" 
+                          variant="outline"
+                          onClick={() => generateQRCode(table.id, table.label)}
+                        >
+                          <RefreshCw className="h-4 w-4 mr-1" />
+                          Regenerate
                         </Button>
                         <Dialog>
                           <DialogTrigger asChild>
