@@ -10,6 +10,7 @@ import CreateCafeForm from '@/components/cafe/CreateCafeForm';
 import CafeSettings from '@/components/cafe/CafeSettings';
 import MenuManagement from '@/components/menu/MenuManagement';
 import TableManagement from '@/components/table/TableManagement';
+import AdvertisementRequests from '@/components/cafe/AdvertisementRequests';
 
 interface Cafe {
   id: string;
@@ -230,6 +231,7 @@ export default function CafeOwnerDashboard() {
             <TabsTrigger value="orders">Orders</TabsTrigger>
             <TabsTrigger value="menu">Menu</TabsTrigger>
             <TabsTrigger value="tables">Tables</TabsTrigger>
+            <TabsTrigger value="advertisements">Ads</TabsTrigger>
             <TabsTrigger value="settings">Settings</TabsTrigger>
           </TabsList>
 
@@ -310,7 +312,11 @@ export default function CafeOwnerDashboard() {
           <TabsContent value="tables">
             <TableManagement />
           </TabsContent>
-
+          
+          <TabsContent value="advertisements">
+            <AdvertisementRequests />
+          </TabsContent>
+          
           <TabsContent value="settings">
             <CafeSettings />
           </TabsContent>

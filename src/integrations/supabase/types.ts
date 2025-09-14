@@ -14,6 +14,81 @@ export type Database = {
   }
   public: {
     Tables: {
+      advertisement_requests: {
+        Row: {
+          advertisement_id: string
+          cafe_id: string
+          cafe_response: string | null
+          created_at: string
+          duration_days: number
+          id: string
+          offered_amount: number
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          advertisement_id: string
+          cafe_id: string
+          cafe_response?: string | null
+          created_at?: string
+          duration_days?: number
+          id?: string
+          offered_amount: number
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          advertisement_id?: string
+          cafe_id?: string
+          cafe_response?: string | null
+          created_at?: string
+          duration_days?: number
+          id?: string
+          offered_amount?: number
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      advertisements: {
+        Row: {
+          advertisement_content: string
+          budget_amount: number
+          business_contact: string
+          business_email: string
+          business_name: string
+          created_at: string
+          id: string
+          status: string
+          target_cafes: string[] | null
+          updated_at: string
+        }
+        Insert: {
+          advertisement_content: string
+          budget_amount: number
+          business_contact: string
+          business_email: string
+          business_name: string
+          created_at?: string
+          id?: string
+          status?: string
+          target_cafes?: string[] | null
+          updated_at?: string
+        }
+        Update: {
+          advertisement_content?: string
+          budget_amount?: number
+          business_contact?: string
+          business_email?: string
+          business_name?: string
+          created_at?: string
+          id?: string
+          status?: string
+          target_cafes?: string[] | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       cafes: {
         Row: {
           address: string | null
