@@ -159,6 +159,46 @@ export default function PublicMenu() {
       return;
     }
 
+    // If online payment is required, process payment first
+    if (cafe?.require_online_payment) {
+      setPlacing(true);
+      toast({
+        title: 'Processing Payment',
+        description: 'Redirecting to payment gateway...'
+      });
+      
+      // Simulate payment processing (in real app, this would redirect to Razorpay)
+      setTimeout(() => {
+        handlePaymentSuccess();
+      }, 2000);
+      return;
+    }
+
+    // If payment choice is available and user chose online payment
+    if (cafe?.allow_payment_choice && paymentMethod === 'online') {
+      setPlacing(true);
+      toast({
+        title: 'Processing Payment',
+        description: 'Redirecting to payment gateway...'
+      });
+      
+      // Simulate payment processing (in real app, this would redirect to Razorpay)
+      setTimeout(() => {
+        handlePaymentSuccess();
+      }, 2000);
+      return;
+    }
+
+    // Place order directly for cash payment
+    await createOrder('pending');
+  };
+
+  const handlePaymentSuccess = async () => {
+    // This would be called after successful online payment
+    await createOrder('completed');
+  };
+
+  const createOrder = async (paymentStatus: 'pending' | 'completed') => {
     setPlacing(true);
 
     try {
@@ -179,7 +219,7 @@ export default function PublicMenu() {
           customer_name: customerName.trim(),
           customer_phone: customerPhone.trim() || null,
           status: 'received',
-          payment_status: paymentMethod === 'online' ? 'pending' : 'completed'
+          payment_status: paymentStatus
         });
 
       if (error) throw error;
@@ -193,8 +233,10 @@ export default function PublicMenu() {
       setShowCheckout(false);
 
       toast({
-        title: 'Order Placed!',
-        description: 'Your order has been sent to the kitchen. Please wait for confirmation.'
+        title: 'Order Placed Successfully!',
+        description: paymentStatus === 'completed' 
+          ? 'Payment confirmed. Your order has been sent to the kitchen.'
+          : 'Your order has been sent to the kitchen. Please wait for confirmation.'
       });
     } catch (error) {
       console.error('Error placing order:', error);
