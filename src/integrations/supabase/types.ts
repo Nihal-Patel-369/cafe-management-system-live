@@ -17,6 +17,7 @@ export type Database = {
       cafes: {
         Row: {
           address: string | null
+          allow_payment_choice: boolean | null
           created_at: string
           id: string
           is_active: boolean | null
@@ -25,11 +26,13 @@ export type Database = {
           owner_id: string | null
           razorpay_key: string | null
           razorpay_secret: string | null
+          require_online_payment: boolean | null
           subscription_plan: string | null
           updated_at: string
         }
         Insert: {
           address?: string | null
+          allow_payment_choice?: boolean | null
           created_at?: string
           id?: string
           is_active?: boolean | null
@@ -38,11 +41,13 @@ export type Database = {
           owner_id?: string | null
           razorpay_key?: string | null
           razorpay_secret?: string | null
+          require_online_payment?: boolean | null
           subscription_plan?: string | null
           updated_at?: string
         }
         Update: {
           address?: string | null
+          allow_payment_choice?: boolean | null
           created_at?: string
           id?: string
           is_active?: boolean | null
@@ -51,6 +56,7 @@ export type Database = {
           owner_id?: string | null
           razorpay_key?: string | null
           razorpay_secret?: string | null
+          require_online_payment?: boolean | null
           subscription_plan?: string | null
           updated_at?: string
         }

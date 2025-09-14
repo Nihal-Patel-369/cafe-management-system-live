@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Minus, Plus, ShoppingCart } from 'lucide-react';
 
 interface MenuItem {
@@ -25,6 +26,8 @@ interface Cafe {
   name: string;
   address?: string;
   logo?: string;
+  require_online_payment: boolean;
+  allow_payment_choice: boolean;
 }
 
 interface Table {
@@ -48,6 +51,7 @@ export default function PublicMenu() {
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const [orderNotes, setOrderNotes] = useState('');
+  const [paymentMethod, setPaymentMethod] = useState<'online' | 'cash'>('cash');
   const [placing, setPlacing] = useState(false);
 
   const fetchData = async () => {
@@ -57,12 +61,17 @@ export default function PublicMenu() {
       // Fetch cafe details
       const { data: cafeData, error: cafeError } = await supabase
         .from('cafes')
-        .select('id, name, address, logo')
+        .select('id, name, address, logo, require_online_payment, allow_payment_choice')
         .eq('id', cafeId)
         .single();
 
       if (cafeError) throw cafeError;
       setCafe(cafeData);
+
+      // Set default payment method based on cafe settings
+      if (cafeData.require_online_payment) {
+        setPaymentMethod('online');
+      }
 
       // Fetch table details
       const { data: tableData, error: tableError } = await supabase
@@ -170,7 +179,7 @@ export default function PublicMenu() {
           customer_name: customerName.trim(),
           customer_phone: customerPhone.trim() || null,
           status: 'received',
-          payment_status: 'pending'
+          payment_status: paymentMethod === 'online' ? 'pending' : 'completed'
         });
 
       if (error) throw error;
@@ -180,6 +189,7 @@ export default function PublicMenu() {
       setCustomerName('');
       setCustomerPhone('');
       setOrderNotes('');
+      setPaymentMethod(cafe?.require_online_payment ? 'online' : 'cash');
       setShowCheckout(false);
 
       toast({
@@ -385,6 +395,52 @@ export default function PublicMenu() {
                         />
                       </div>
                     </div>
+
+                    {/* Payment Method Selection */}
+                    {cafe && (cafe.allow_payment_choice && !cafe.require_online_payment) && (
+                      <div className="space-y-3">
+                        <Label>Payment Method</Label>
+                        <RadioGroup value={paymentMethod} onValueChange={(value: 'online' | 'cash') => setPaymentMethod(value)}>
+                          <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="cash" id="cash" />
+                            <Label htmlFor="cash">Pay at Counter (Cash)</Label>
+                          </div>
+                          <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="online" id="online" />
+                            <Label htmlFor="online">Pay Online</Label>
+                          </div>
+                        </RadioGroup>
+                        {paymentMethod === 'online' && (
+                          <p className="text-xs text-muted-foreground">
+                            You will be redirected to payment gateway after placing the order
+                          </p>
+                        )}
+                        {paymentMethod === 'cash' && (
+                          <p className="text-xs text-muted-foreground">
+                            Please pay at the counter when your order is ready
+                          </p>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Show payment info for cafes with specific payment requirements */}
+                    {cafe && cafe.require_online_payment && (
+                      <div className="bg-primary/5 border border-primary/20 rounded-lg p-3">
+                        <p className="text-sm font-medium">Online Payment Required</p>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          This cafe requires online payment for all orders
+                        </p>
+                      </div>
+                    )}
+
+                    {cafe && !cafe.allow_payment_choice && !cafe.require_online_payment && (
+                      <div className="bg-muted rounded-lg p-3">
+                        <p className="text-sm font-medium">Cash Payment Only</p>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          Please pay at the counter when your order is ready
+                        </p>
+                      </div>
+                    )}
 
                     <div className="flex gap-2">
                       <Button 

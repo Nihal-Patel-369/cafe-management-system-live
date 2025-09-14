@@ -7,6 +7,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import { toast } from '@/hooks/use-toast';
 import CreateCafeForm from '@/components/cafe/CreateCafeForm';
+import CafeSettings from '@/components/cafe/CafeSettings';
 import MenuManagement from '@/components/menu/MenuManagement';
 import TableManagement from '@/components/table/TableManagement';
 
@@ -311,17 +312,7 @@ export default function CafeOwnerDashboard() {
           </TabsContent>
 
           <TabsContent value="settings">
-            <Card>
-              <CardHeader>
-                <CardTitle>Cafe Settings</CardTitle>
-                <CardDescription>
-                  Update your cafe information and payment settings
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <p className="text-muted-foreground">Settings coming soon...</p>
-              </CardContent>
-            </Card>
+            <CafeSettings />
           </TabsContent>
         </Tabs>
       </div>
