@@ -159,6 +159,9 @@ export default function PublicMenu() {
       return;
     }
 
+    // Check if email is provided for customer account creation
+    const customerEmail = customerPhone.includes('@') ? customerPhone : null;
+
     // If online payment is required, process payment first
     if (cafe?.require_online_payment) {
       setPlacing(true);
@@ -209,6 +212,37 @@ export default function PublicMenu() {
         quantity: item.quantity
       }));
 
+      // Check if customer provided email for account creation
+      const customerEmail = customerPhone.includes('@') ? customerPhone : null;
+      let customerId = null;
+
+        if (customerEmail) {
+          try {
+            // Create customer account automatically
+            const password = Math.random().toString(36).slice(-8);
+            const { data: authData, error: signUpError } = await supabase.auth.signUp({
+              email: customerEmail.trim().toLowerCase(),
+              password,
+              options: {
+                data: {
+                  name: customerName.trim(),
+                  role: 'customer'
+                }
+              }
+            });
+
+            if (!signUpError && authData.user) {
+              customerId = authData.user.id;
+              toast({
+                title: 'Account Created!',
+                description: 'Check your email to sign in and track orders.',
+              });
+            }
+          } catch (error) {
+            console.log('Customer account creation failed, placing order without account');
+          }
+        }
+
       const { error } = await supabase
         .from('orders')
         .insert({
@@ -217,7 +251,8 @@ export default function PublicMenu() {
           items: orderItems,
           total_amount: getTotalAmount(),
           customer_name: customerName.trim(),
-          customer_phone: customerPhone.trim() || null,
+          customer_phone: customerEmail ? null : (customerPhone.trim() || null),
+          customer_id: customerId,
           status: 'received',
           payment_status: paymentStatus
         });
@@ -292,17 +327,22 @@ export default function PublicMenu() {
       {/* Header */}
       <div className="bg-primary/5 border-b">
         <div className="max-w-4xl mx-auto p-4">
-          <div className="flex items-center gap-4">
-            {cafe.logo && (
-              <img src={cafe.logo} alt={cafe.name} className="w-12 h-12 rounded-full object-cover" />
-            )}
-            <div>
-              <h1 className="text-2xl font-bold">{cafe.name}</h1>
-              <p className="text-sm text-muted-foreground">{table.label}</p>
-              {cafe.address && (
-                <p className="text-sm text-muted-foreground">{cafe.address}</p>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              {cafe.logo && (
+                <img src={cafe.logo} alt={cafe.name} className="w-12 h-12 rounded-full object-cover" />
               )}
+              <div>
+                <h1 className="text-2xl font-bold">{cafe.name}</h1>
+                <p className="text-sm text-muted-foreground">{table.label}</p>
+                {cafe.address && (
+                  <p className="text-sm text-muted-foreground">{cafe.address}</p>
+                )}
+              </div>
             </div>
+            <Button asChild variant="outline" size="sm">
+              <a href="/customer-auth">Track Orders</a>
+            </Button>
           </div>
         </div>
       </div>
@@ -418,13 +458,16 @@ export default function PublicMenu() {
                         />
                       </div>
                       <div>
-                        <Label htmlFor="customer-phone">Phone (Optional)</Label>
+                        <Label htmlFor="customer-phone">Phone or Email (Optional)</Label>
                         <Input
                           id="customer-phone"
                           value={customerPhone}
                           onChange={(e) => setCustomerPhone(e.target.value)}
-                          placeholder="Your phone number"
+                          placeholder="Your phone number or email"
                         />
+                        <p className="text-xs text-muted-foreground mt-1">
+                          Provide email to create account and track orders
+                        </p>
                       </div>
                       <div>
                         <Label htmlFor="order-notes">Special Instructions (Optional)</Label>

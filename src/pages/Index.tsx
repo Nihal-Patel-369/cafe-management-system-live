@@ -29,9 +29,14 @@ const Index = () => {
           <p className="text-xl text-muted-foreground mb-8">
             Multi-tenant SaaS platform for modern cafe management
           </p>
-          <Button asChild size="lg">
-            <a href="/auth">Get Started</a>
-          </Button>
+          <div className="flex gap-4 justify-center">
+            <Button asChild size="lg">
+              <a href="/auth">Get Started</a>
+            </Button>
+            <Button asChild variant="outline" size="lg">
+              <a href="/customer-auth">Track Your Orders</a>
+            </Button>
+          </div>
         </div>
 
         <div className="grid md:grid-cols-3 gap-8 max-w-6xl mx-auto">
@@ -111,8 +116,13 @@ const Index = () => {
               </CardHeader>
               <CardContent>
                 <CardDescription>
-                  Scan QR codes, browse menus, place orders, and make payments
+                  Scan QR codes, browse menus, place orders, and track your order history
                 </CardDescription>
+                <div className="mt-4">
+                  <Button asChild variant="outline" size="sm">
+                    <a href="/customer-auth">Access Customer Portal</a>
+                  </Button>
+                </div>
               </CardContent>
             </Card>
           </div>

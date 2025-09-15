@@ -230,6 +230,7 @@ export type Database = {
         Row: {
           cafe_id: string
           created_at: string
+          customer_id: string | null
           customer_name: string | null
           customer_phone: string | null
           id: string
@@ -244,6 +245,7 @@ export type Database = {
         Insert: {
           cafe_id: string
           created_at?: string
+          customer_id?: string | null
           customer_name?: string | null
           customer_phone?: string | null
           id?: string
@@ -258,6 +260,7 @@ export type Database = {
         Update: {
           cafe_id?: string
           created_at?: string
+          customer_id?: string | null
           customer_name?: string | null
           customer_phone?: string | null
           id?: string
@@ -276,6 +279,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "cafes"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
           },
           {
             foreignKeyName: "orders_table_id_fkey"

@@ -13,6 +13,8 @@ import CafeOwnerDashboard from "./pages/CafeOwnerDashboard";
 import StaffDashboard from "./pages/StaffDashboard";
 import PublicMenu from "./pages/PublicMenu";
 import AdvertisementPlatform from "./pages/AdvertisementPlatform";
+import CustomerAuth from "./pages/CustomerAuth";
+import CustomerOrders from "./pages/CustomerOrders";
 import Unauthorized from "./pages/Unauthorized";
 import NotFound from "./pages/NotFound";
 
@@ -31,6 +33,12 @@ const App = () => (
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/menu/:cafeId/:tableId" element={<PublicMenu />} />
             <Route path="/advertisement" element={<AdvertisementPlatform />} />
+            <Route path="/customer-auth" element={<CustomerAuth />} />
+            <Route path="/customer-orders" element={
+              <ProtectedRoute requiredRole="customer">
+                <CustomerOrders />
+              </ProtectedRoute>
+            } />
             <Route path="/admin" element={
               <ProtectedRoute requiredRole="super_admin">
                 <SuperAdminDashboard />
