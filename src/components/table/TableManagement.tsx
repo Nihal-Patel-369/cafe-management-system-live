@@ -54,8 +54,7 @@ export default function TableManagement() {
 
   const generateQRCode = async (tableId: string, tableLabel: string) => {
     try {
-      // Use your deployed domain instead of preview URL
-      const baseUrl = 'https://cafe-menu.lovable.app'; // Replace with your actual domain
+      const baseUrl = window.location.origin;
       const menuUrl = `${baseUrl}/menu/${profile?.cafe_id}/${tableId}`;
       const qrDataUrl = await QRCode.toDataURL(menuUrl, {
         width: 300,
@@ -323,7 +322,7 @@ export default function TableManagement() {
                                 className="w-64 h-64 mx-auto border rounded"
                               />
                               <p className="text-sm text-muted-foreground mt-4">
-                                Menu URL: https://cafe-menu.lovable.app/menu/{profile?.cafe_id}/{table.id}
+                                Menu URL: {`${window.location.origin}/menu/${profile?.cafe_id}/${table.id}`}
                               </p>
                             </div>
                           </DialogContent>
