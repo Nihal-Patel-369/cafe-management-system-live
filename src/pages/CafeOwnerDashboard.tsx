@@ -6,11 +6,20 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import { toast } from '@/hooks/use-toast';
+import { CheckCircle } from 'lucide-react';
+import { 
+  Select as SelectUI, 
+  SelectContent, 
+  SelectItem, 
+  SelectTrigger, 
+  SelectValue 
+} from '@/components/ui/select';
 import CreateCafeForm from '@/components/cafe/CreateCafeForm';
 import CafeSettings from '@/components/cafe/CafeSettings';
 import MenuManagement from '@/components/menu/MenuManagement';
 import TableManagement from '@/components/table/TableManagement';
 import AdvertisementRequests from '@/components/cafe/AdvertisementRequests';
+import SpecificAdMessages from '@/components/cafe/SpecificAdMessages';
 
 interface Cafe {
   id: string;
@@ -105,6 +114,35 @@ export default function CafeOwnerDashboard() {
     }
   };
 
+  const updatePaymentStatus = async (orderId: string, newPaymentStatus: 'pending' | 'completed' | 'failed' | 'refunded') => {
+    try {
+      const { error } = await supabase
+        .from('orders')
+        .update({ payment_status: newPaymentStatus })
+        .eq('id', orderId);
+
+      if (error) throw error;
+
+      setOrders(orders.map(order => 
+        order.id === orderId 
+          ? { ...order, payment_status: newPaymentStatus }
+          : order
+      ));
+
+      toast({
+        title: 'Success',
+        description: `Payment status updated to ${newPaymentStatus}`
+      });
+    } catch (error) {
+      console.error('Error updating payment status:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to update payment status',
+        variant: 'destructive'
+      });
+    }
+  };
+
   useEffect(() => {
     fetchCafeData();
 
@@ -122,10 +160,27 @@ export default function CafeOwnerDashboard() {
           },
           (payload) => {
             setOrders(prev => [payload.new as Order, ...prev.slice(0, 9)]);
+            
+            // Enhanced notification with sound
             toast({
-              title: 'New Order!',
-              description: `Order from ${(payload.new as Order).customer_name || 'Customer'}`
+              title: '🔔 New Order Received!',
+              description: `Order from ${(payload.new as Order).customer_name || 'Customer'} - ₹${(payload.new as Order).total_amount}`,
+              duration: 5000
             });
+
+            // Play notification sound if available
+            if ('Audio' in window) {
+              try {
+                // Simple notification beep
+                const audio = new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBTt+xO/Jd');
+                audio.play().catch(() => {}); // Ignore errors
+              } catch (e) {
+                // Fallback notification
+                if (navigator.vibrate) {
+                  navigator.vibrate([200, 100, 200]);
+                }
+              }
+            }
           }
         )
         .subscribe();
@@ -259,38 +314,68 @@ export default function CafeOwnerDashboard() {
                         </div>
                         <div className="text-right">
                           <p className="font-bold">₹{order.total_amount}</p>
-                          <Badge variant={order.payment_status === 'completed' ? 'default' : 'secondary'}>
-                            {order.payment_status}
-                          </Badge>
+                          <div className="flex items-center gap-2 justify-end">
+                            {order.payment_status === 'completed' && (
+                              <div className="bg-green-500 rounded-full p-1">
+                                <CheckCircle className="h-3 w-3 text-white" />
+                              </div>
+                            )}
+                            <Badge variant={order.payment_status === 'completed' ? 'default' : 'secondary'}>
+                              {order.payment_status}
+                            </Badge>
+                          </div>
                         </div>
                       </div>
-                      <div className="flex justify-between items-center">
-                        <Badge variant="outline">{order.status}</Badge>
-                        <div className="space-x-2">
-                          {order.status === 'received' && (
-                            <Button 
-                              size="sm" 
-                              onClick={() => updateOrderStatus(order.id, 'preparing')}
-                            >
-                              Start Preparing
-                            </Button>
+                      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                        <div className="flex items-center gap-2">
+                          <Badge variant="outline">{order.status}</Badge>
+                          {order.payment_status === 'pending' && (
+                            <Badge variant="secondary" className="text-yellow-600 border-yellow-600">
+                              Payment Pending
+                            </Badge>
                           )}
-                          {order.status === 'preparing' && (
-                            <Button 
-                              size="sm" 
-                              onClick={() => updateOrderStatus(order.id, 'ready')}
-                            >
-                              Mark Ready
-                            </Button>
-                          )}
-                          {order.status === 'ready' && (
-                            <Button 
-                              size="sm" 
-                              onClick={() => updateOrderStatus(order.id, 'served')}
-                            >
-                              Mark Served
-                            </Button>
-                          )}
+                        </div>
+                        <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+                          <div className="flex gap-2">
+                            {order.status === 'received' && (
+                              <Button 
+                                size="sm" 
+                                onClick={() => updateOrderStatus(order.id, 'preparing')}
+                              >
+                                Start Preparing
+                              </Button>
+                            )}
+                            {order.status === 'preparing' && (
+                              <Button 
+                                size="sm" 
+                                onClick={() => updateOrderStatus(order.id, 'ready')}
+                              >
+                                Mark Ready
+                              </Button>
+                            )}
+                            {order.status === 'ready' && (
+                              <Button 
+                                size="sm" 
+                                onClick={() => updateOrderStatus(order.id, 'served')}
+                              >
+                                Mark Served
+                              </Button>
+                            )}
+                          </div>
+                          <SelectUI 
+                            value={order.payment_status} 
+                            onValueChange={(value) => updatePaymentStatus(order.id, value as any)}
+                          >
+                            <SelectTrigger className="w-full sm:w-[140px] h-8">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="pending">Pending</SelectItem>
+                              <SelectItem value="completed">Completed</SelectItem>
+                              <SelectItem value="failed">Failed</SelectItem>
+                              <SelectItem value="refunded">Refunded</SelectItem>
+                            </SelectContent>
+                          </SelectUI>
                         </div>
                       </div>
                     </div>
@@ -314,7 +399,10 @@ export default function CafeOwnerDashboard() {
           </TabsContent>
           
           <TabsContent value="advertisements">
-            <AdvertisementRequests />
+            <div className="space-y-6">
+              <AdvertisementRequests />
+              <SpecificAdMessages />
+            </div>
           </TabsContent>
           
           <TabsContent value="settings">

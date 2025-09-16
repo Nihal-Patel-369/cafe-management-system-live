@@ -12,6 +12,154 @@ import { Trophy, Users, ShoppingCart, TrendingUp, Star, MapPin, Phone, Mail, Dol
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 
+// Component for specific cafe advertisement form
+function SpecificCafeAdForm({ cafeId, cafeName }: { cafeId: string; cafeName: string }) {
+  const [form, setForm] = useState({
+    business_name: '',
+    business_contact: '',
+    business_email: '',
+    message: '',
+    offered_amount: '',
+    duration_days: '30'
+  });
+  const [submitting, setSubmitting] = useState(false);
+  const { toast } = useToast();
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSubmitting(true);
+
+    try {
+      // First create advertisement
+      const { data: adData, error: adError } = await supabase
+        .from('advertisements')
+        .insert({
+          business_name: form.business_name,
+          business_contact: form.business_contact,
+          business_email: form.business_email,
+          advertisement_content: form.message,
+          budget_amount: parseFloat(form.offered_amount),
+          target_cafes: [cafeId],
+          status: 'approved'
+        })
+        .select()
+        .single();
+
+      if (adError) throw adError;
+
+      // Then create the specific message
+      const { error: messageError } = await supabase
+        .from('advertisement_messages')
+        .insert({
+          advertisement_id: adData.id,
+          cafe_id: cafeId,
+          message: form.message,
+          offered_amount: parseFloat(form.offered_amount),
+          duration_days: parseInt(form.duration_days)
+        });
+
+      if (messageError) throw messageError;
+
+      toast({
+        title: 'Request Sent!',
+        description: `Your advertisement request has been sent to ${cafeName}. They will receive your message and can respond directly.`
+      });
+
+      setForm({
+        business_name: '',
+        business_contact: '',
+        business_email: '',
+        message: '',
+        offered_amount: '',
+        duration_days: '30'
+      });
+    } catch (error) {
+      console.error('Error sending advertisement request:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to send advertisement request.',
+        variant: 'destructive'
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <Label htmlFor="business_name">Business Name</Label>
+          <Input
+            id="business_name"
+            value={form.business_name}
+            onChange={(e) => setForm({ ...form, business_name: e.target.value })}
+            required
+          />
+        </div>
+        <div>
+          <Label htmlFor="offered_amount">Offered Amount (₹)</Label>
+          <Input
+            id="offered_amount"
+            type="number"
+            value={form.offered_amount}
+            onChange={(e) => setForm({ ...form, offered_amount: e.target.value })}
+            required
+          />
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <Label htmlFor="business_contact">Contact Number</Label>
+          <Input
+            id="business_contact"
+            value={form.business_contact}
+            onChange={(e) => setForm({ ...form, business_contact: e.target.value })}
+            required
+          />
+        </div>
+        <div>
+          <Label htmlFor="business_email">Email</Label>
+          <Input
+            id="business_email"
+            type="email"
+            value={form.business_email}
+            onChange={(e) => setForm({ ...form, business_email: e.target.value })}
+            required
+          />
+        </div>
+      </div>
+      <div>
+        <Label htmlFor="duration_days">Duration (Days)</Label>
+        <Input
+          id="duration_days"
+          type="number"
+          value={form.duration_days}
+          onChange={(e) => setForm({ ...form, duration_days: e.target.value })}
+          min="1"
+          required
+        />
+      </div>
+      <div>
+        <Label htmlFor="message">Advertisement Message</Label>
+        <Textarea
+          id="message"
+          placeholder={`Describe your advertisement requirements for ${cafeName}...`}
+          value={form.message}
+          onChange={(e) => setForm({ ...form, message: e.target.value })}
+          rows={4}
+          required
+        />
+      </div>
+      <DialogFooter>
+        <Button type="submit" disabled={submitting}>
+          {submitting ? 'Sending...' : 'Send Request'}
+        </Button>
+      </DialogFooter>
+    </form>
+  );
+}
+
 interface CafeStats {
   id: string;
   name: string;
@@ -387,6 +535,23 @@ export default function AdvertisementPlatform() {
                       <div className="text-xs text-muted-foreground">Avg Order Value</div>
                       <div className="font-semibold">₹{cafe.avg_order_value.toFixed(0)}</div>
                     </div>
+                    <Dialog>
+                      <DialogTrigger asChild>
+                        <Button size="sm" variant="outline" className="w-full mt-2">
+                          <Mail className="mr-2 h-4 w-4" />
+                          Send Advertisement Request
+                        </Button>
+                      </DialogTrigger>
+                      <DialogContent className="sm:max-w-[500px]">
+                        <DialogHeader>
+                          <DialogTitle>Send Advertisement Request to {cafe.name}</DialogTitle>
+                          <DialogDescription>
+                            Send a personalized advertisement request to this cafe
+                          </DialogDescription>
+                        </DialogHeader>
+                        <SpecificCafeAdForm cafeId={cafe.id} cafeName={cafe.name} />
+                      </DialogContent>
+                    </Dialog>
                   </CardContent>
                 </Card>
               ))}

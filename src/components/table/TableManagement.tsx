@@ -265,7 +265,7 @@ export default function TableManagement() {
             </Button>
           </div>
         ) : (
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {tables.map((table) => (
               <Card key={table.id} className="relative">
                 <CardHeader className="pb-2">
@@ -282,30 +282,35 @@ export default function TableManagement() {
                       <img 
                         src={table.qr_url} 
                         alt={`QR Code for ${table.label}`}
-                        className="w-32 h-32 mx-auto border rounded"
+                        className="w-24 h-24 sm:w-32 sm:h-32 mx-auto border rounded"
                       />
-                      <div className="flex gap-2 mt-2">
+                      <div className="flex flex-col sm:flex-row gap-1 sm:gap-2 mt-2">
                         <Button 
                           size="sm" 
                           variant="outline"
+                          className="text-xs"
                           onClick={() => downloadQRCode(table.qr_url!, table.label)}
                         >
-                          <Download className="h-4 w-4 mr-1" />
-                          Download
+                          <Download className="h-3 w-3 mr-1" />
+                          <span className="hidden sm:inline">Download</span>
+                          <span className="sm:hidden">DL</span>
                         </Button>
                         <Button 
                           size="sm" 
                           variant="outline"
+                          className="text-xs"
                           onClick={() => generateQRCode(table.id, table.label)}
                         >
-                          <RefreshCw className="h-4 w-4 mr-1" />
-                          Regenerate
+                          <RefreshCw className="h-3 w-3 mr-1" />
+                          <span className="hidden sm:inline">Regenerate</span>
+                          <span className="sm:hidden">Regen</span>
                         </Button>
                         <Dialog>
                           <DialogTrigger asChild>
-                            <Button size="sm" variant="outline">
-                              <Eye className="h-4 w-4 mr-1" />
-                              Preview
+                            <Button size="sm" variant="outline" className="text-xs">
+                              <Eye className="h-3 w-3 mr-1" />
+                              <span className="hidden sm:inline">Preview</span>
+                              <span className="sm:hidden">View</span>
                             </Button>
                           </DialogTrigger>
                           <DialogContent className="max-w-md">
@@ -321,7 +326,7 @@ export default function TableManagement() {
                                 alt={`QR Code for ${table.label}`}
                                 className="w-64 h-64 mx-auto border rounded"
                               />
-                              <p className="text-sm text-muted-foreground mt-4">
+                              <p className="text-sm text-muted-foreground mt-4 break-all">
                                 Menu URL: {`${window.location.origin}/menu/${profile?.cafe_id}/${table.id}`}
                               </p>
                             </div>
@@ -341,7 +346,7 @@ export default function TableManagement() {
                     </div>
                   )}
                   
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <Label htmlFor={`active-${table.id}`} className="text-sm">
                       Table Active
                     </Label>
@@ -356,10 +361,12 @@ export default function TableManagement() {
                     <Button
                       size="sm"
                       variant="destructive"
+                      className="text-xs"
                       onClick={() => deleteTable(table.id, table.label)}
                     >
-                      <Trash2 className="h-4 w-4 mr-1" />
-                      Delete Table
+                      <Trash2 className="h-3 w-3 mr-1" />
+                      <span className="hidden sm:inline">Delete Table</span>
+                      <span className="sm:hidden">Delete</span>
                     </Button>
                   </div>
                   

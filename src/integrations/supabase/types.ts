@@ -14,6 +14,54 @@ export type Database = {
   }
   public: {
     Tables: {
+      advertisement_messages: {
+        Row: {
+          advertisement_id: string
+          cafe_id: string
+          created_at: string
+          duration_days: number
+          id: string
+          message: string
+          offered_amount: number
+          updated_at: string
+        }
+        Insert: {
+          advertisement_id: string
+          cafe_id: string
+          created_at?: string
+          duration_days?: number
+          id?: string
+          message: string
+          offered_amount: number
+          updated_at?: string
+        }
+        Update: {
+          advertisement_id?: string
+          cafe_id?: string
+          created_at?: string
+          duration_days?: number
+          id?: string
+          message?: string
+          offered_amount?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "advertisement_messages_advertisement_id_fkey"
+            columns: ["advertisement_id"]
+            isOneToOne: false
+            referencedRelation: "advertisements"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "advertisement_messages_cafe_id_fkey"
+            columns: ["cafe_id"]
+            isOneToOne: false
+            referencedRelation: "cafes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       advertisement_requests: {
         Row: {
           advertisement_id: string
