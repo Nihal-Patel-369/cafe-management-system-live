@@ -170,6 +170,7 @@ interface CafeStats {
   customer_count: number;
   rating: number;
   rank: number;
+  show_revenue_publicly?: boolean;
 }
 
 interface AdvertisementForm {
@@ -206,6 +207,7 @@ export default function AdvertisementPlatform() {
           id,
           name,
           address,
+          show_revenue_publicly,
           orders (
             id,
             total_amount,
@@ -223,10 +225,13 @@ export default function AdvertisementPlatform() {
         );
         
         const totalOrders = completedOrders.length;
-        const totalRevenue = completedOrders.reduce((sum: number, order: any) => 
-          sum + parseFloat(order.total_amount || 0), 0
-        );
-        const avgOrderValue = totalOrders > 0 ? totalRevenue / totalOrders : 0;
+        // Only calculate revenue if cafe allows public display
+        const totalRevenue = cafe.show_revenue_publicly 
+          ? completedOrders.reduce((sum: number, order: any) => 
+              sum + parseFloat(order.total_amount || 0), 0
+            )
+          : 0;
+        const avgOrderValue = (totalOrders > 0 && cafe.show_revenue_publicly) ? totalRevenue / totalOrders : 0;
         
         // Simulate customer count and rating (in real app, this would come from actual data)
         const customerCount = Math.floor(totalOrders * 0.8); // Assuming some repeat customers
@@ -241,13 +246,24 @@ export default function AdvertisementPlatform() {
           avg_order_value: avgOrderValue,
           customer_count: customerCount,
           rating: rating,
-          rank: 0 // Will be set after sorting
+          rank: 0, // Will be set after sorting
+          show_revenue_publicly: cafe.show_revenue_publicly
         };
       });
 
-      // Sort by total revenue and assign ranks
+      // Sort by total orders first, then by revenue for those showing revenue publicly
       const sortedStats = statsData
-        .sort((a, b) => b.total_revenue - a.total_revenue)
+        .sort((a, b) => {
+          // Primary sort by total orders
+          if (b.total_orders !== a.total_orders) {
+            return b.total_orders - a.total_orders;
+          }
+          // Secondary sort by revenue for cafes showing revenue publicly
+          if (a.show_revenue_publicly && b.show_revenue_publicly) {
+            return b.total_revenue - a.total_revenue;
+          }
+          return 0;
+        })
         .map((cafe, index) => ({ ...cafe, rank: index + 1 }));
 
       setCafeStats(sortedStats);
@@ -455,8 +471,14 @@ export default function AdvertisementPlatform() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">
-                ₹{cafeStats.reduce((sum, cafe) => sum + cafe.total_revenue, 0).toLocaleString()}
+                ₹{cafeStats
+                  .filter(cafe => cafe.show_revenue_publicly)
+                  .reduce((sum, cafe) => sum + cafe.total_revenue, 0)
+                  .toLocaleString()}
               </div>
+              <p className="text-xs text-muted-foreground mt-1">
+                From cafes sharing revenue data
+              </p>
             </CardContent>
           </Card>
           <Card>
@@ -500,7 +522,7 @@ export default function AdvertisementPlatform() {
                       {cafe.address}
                     </div>
                   </CardHeader>
-                  <CardContent className="space-y-3">
+                   <CardContent className="space-y-3">
                     <div className="grid grid-cols-2 gap-4 text-sm">
                       <div>
                         <div className="flex items-center gap-1 text-muted-foreground">
@@ -509,13 +531,23 @@ export default function AdvertisementPlatform() {
                         </div>
                         <div className="font-semibold">{cafe.total_orders}</div>
                       </div>
-                      <div>
-                        <div className="flex items-center gap-1 text-muted-foreground">
-                          <TrendingUp className="h-3 w-3" />
-                          Revenue
+                      {cafe.show_revenue_publicly ? (
+                        <div>
+                          <div className="flex items-center gap-1 text-muted-foreground">
+                            <TrendingUp className="h-3 w-3" />
+                            Revenue
+                          </div>
+                          <div className="font-semibold">₹{cafe.total_revenue.toLocaleString()}</div>
                         </div>
-                        <div className="font-semibold">₹{cafe.total_revenue.toLocaleString()}</div>
-                      </div>
+                      ) : (
+                        <div>
+                          <div className="flex items-center gap-1 text-muted-foreground">
+                            <TrendingUp className="h-3 w-3" />
+                            Revenue
+                          </div>
+                          <div className="font-semibold text-muted-foreground">Private</div>
+                        </div>
+                      )}
                       <div>
                         <div className="flex items-center gap-1 text-muted-foreground">
                           <Users className="h-3 w-3" />
@@ -531,10 +563,17 @@ export default function AdvertisementPlatform() {
                         <div className="font-semibold">{cafe.rating.toFixed(1)}/5</div>
                       </div>
                     </div>
-                    <div className="pt-2 border-t">
-                      <div className="text-xs text-muted-foreground">Avg Order Value</div>
-                      <div className="font-semibold">₹{cafe.avg_order_value.toFixed(0)}</div>
-                    </div>
+                    {cafe.show_revenue_publicly ? (
+                      <div className="pt-2 border-t">
+                        <div className="text-xs text-muted-foreground">Avg Order Value</div>
+                        <div className="font-semibold">₹{cafe.avg_order_value.toFixed(0)}</div>
+                      </div>
+                    ) : (
+                      <div className="pt-2 border-t">
+                        <div className="text-xs text-muted-foreground">Avg Order Value</div>
+                        <div className="font-semibold text-muted-foreground">Private</div>
+                      </div>
+                    )}
                     <Dialog>
                       <DialogTrigger asChild>
                         <Button size="sm" variant="outline" className="w-full mt-2">

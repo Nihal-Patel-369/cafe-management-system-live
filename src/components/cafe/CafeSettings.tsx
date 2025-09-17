@@ -15,6 +15,7 @@ interface CafeSettings {
   logo?: string;
   require_online_payment: boolean;
   allow_payment_choice: boolean;
+  show_revenue_publicly: boolean;
   razorpay_key?: string;
   razorpay_secret?: string;
 }
@@ -26,6 +27,7 @@ export default function CafeSettings() {
     address: '',
     require_online_payment: false,
     allow_payment_choice: true,
+    show_revenue_publicly: false,
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -40,7 +42,7 @@ export default function CafeSettings() {
     try {
       const { data, error } = await supabase
         .from('cafes')
-        .select('name, address, logo, require_online_payment, allow_payment_choice, razorpay_key, razorpay_secret')
+        .select('name, address, logo, require_online_payment, allow_payment_choice, show_revenue_publicly, razorpay_key, razorpay_secret')
         .eq('id', profile.cafe_id)
         .single();
 
@@ -52,6 +54,7 @@ export default function CafeSettings() {
         logo: data.logo || '',
         require_online_payment: data.require_online_payment || false,
         allow_payment_choice: data.allow_payment_choice !== false, // Default to true
+        show_revenue_publicly: data.show_revenue_publicly || false,
         razorpay_key: data.razorpay_key || '',
         razorpay_secret: data.razorpay_secret || '',
       });
@@ -80,6 +83,7 @@ export default function CafeSettings() {
           logo: settings.logo,
           require_online_payment: settings.require_online_payment,
           allow_payment_choice: settings.allow_payment_choice,
+          show_revenue_publicly: settings.show_revenue_publicly,
           razorpay_key: settings.razorpay_key,
           razorpay_secret: settings.razorpay_secret,
         })
@@ -148,6 +152,33 @@ export default function CafeSettings() {
               value={settings.logo || ''}
               onChange={(e) => setSettings(prev => ({ ...prev, logo: e.target.value }))}
               placeholder="Enter logo image URL"
+            />
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Advertisement Settings */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Advertisement Platform Settings</CardTitle>
+          <CardDescription>
+            Control how your cafe appears on the advertisement platform
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="flex items-center justify-between space-x-2">
+            <div className="space-y-1">
+              <Label htmlFor="show-revenue">Show Revenue Publicly</Label>
+              <p className="text-sm text-muted-foreground">
+                Display your cafe's revenue data on the advertisement platform for potential advertisers
+              </p>
+            </div>
+            <Switch
+              id="show-revenue"
+              checked={settings.show_revenue_publicly}
+              onCheckedChange={(checked) => 
+                setSettings(prev => ({ ...prev, show_revenue_publicly: checked }))
+              }
             />
           </div>
         </CardContent>

@@ -158,6 +158,7 @@ export type Database = {
           razorpay_key: string | null
           razorpay_secret: string | null
           require_online_payment: boolean | null
+          show_revenue_publicly: boolean | null
           subscription_plan: string | null
           updated_at: string
         }
@@ -173,6 +174,7 @@ export type Database = {
           razorpay_key?: string | null
           razorpay_secret?: string | null
           require_online_payment?: boolean | null
+          show_revenue_publicly?: boolean | null
           subscription_plan?: string | null
           updated_at?: string
         }
@@ -188,6 +190,7 @@ export type Database = {
           razorpay_key?: string | null
           razorpay_secret?: string | null
           require_online_payment?: boolean | null
+          show_revenue_publicly?: boolean | null
           subscription_plan?: string | null
           updated_at?: string
         }
