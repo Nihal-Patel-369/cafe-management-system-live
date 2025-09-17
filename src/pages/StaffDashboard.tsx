@@ -210,6 +210,21 @@ export default function StaffDashboard() {
                         <Badge variant="outline">{order.status}</Badge>
                       </div>
                     </div>
+                    <div className="mb-3">
+                      <p className="text-sm font-medium mb-1">Items:</p>
+                      <div className="space-y-1">
+                        {Array.isArray(order.items) ? order.items.map((item: any, index: number) => (
+                          <div key={index} className="text-sm text-muted-foreground flex justify-between">
+                            <span>{item.name} x {item.quantity}</span>
+                            <span>₹{item.price * item.quantity}</span>
+                          </div>
+                        )) : (
+                          <div className="text-sm text-muted-foreground">
+                            {typeof order.items === 'string' ? order.items : 'No items found'}
+                          </div>
+                        )}
+                      </div>
+                    </div>
                     <div className="space-y-2">
                       {order.status === 'received' && (
                         <Button 
@@ -267,6 +282,21 @@ export default function StaffDashboard() {
                         <Badge variant="default">Ready</Badge>
                       </div>
                     </div>
+                    <div className="mb-3">
+                      <p className="text-sm font-medium mb-1">Items:</p>
+                      <div className="space-y-1">
+                        {Array.isArray(order.items) ? order.items.map((item: any, index: number) => (
+                          <div key={index} className="text-sm text-muted-foreground flex justify-between">
+                            <span>{item.name} x {item.quantity}</span>
+                            <span>₹{item.price * item.quantity}</span>
+                          </div>
+                        )) : (
+                          <div className="text-sm text-muted-foreground">
+                            {typeof order.items === 'string' ? order.items : 'No items found'}
+                          </div>
+                        )}
+                      </div>
+                    </div>
                     <Button 
                       size="sm" 
                       className="w-full"
@@ -297,7 +327,7 @@ export default function StaffDashboard() {
               <div className="space-y-4">
                 {completedOrders.slice(0, 5).map((order) => (
                   <div key={order.id} className="border rounded-lg p-4">
-                    <div className="flex justify-between items-start">
+                    <div className="flex justify-between items-start mb-2">
                       <div>
                         <p className="font-medium">
                           {order.customer_name || 'Customer'}
@@ -309,6 +339,21 @@ export default function StaffDashboard() {
                       <div className="text-right">
                         <p className="font-bold">₹{order.total_amount}</p>
                         <Badge variant="secondary">Served</Badge>
+                      </div>
+                    </div>
+                    <div className="mb-2">
+                      <p className="text-sm font-medium mb-1">Items:</p>
+                      <div className="space-y-1">
+                        {Array.isArray(order.items) ? order.items.map((item: any, index: number) => (
+                          <div key={index} className="text-sm text-muted-foreground flex justify-between">
+                            <span>{item.name} x {item.quantity}</span>
+                            <span>₹{item.price * item.quantity}</span>
+                          </div>
+                        )) : (
+                          <div className="text-sm text-muted-foreground">
+                            {typeof order.items === 'string' ? order.items : 'No items found'}
+                          </div>
+                        )}
                       </div>
                     </div>
                   </div>
