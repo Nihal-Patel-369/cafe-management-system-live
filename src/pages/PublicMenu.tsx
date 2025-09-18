@@ -19,6 +19,10 @@ interface MenuItem {
   price: number;
   image?: string;
   available: boolean;
+  menus?: {
+    title: string;
+    logo_url?: string;
+  };
 }
 
 interface Cafe {
@@ -45,6 +49,8 @@ export default function PublicMenu() {
   const [cafe, setCafe] = useState<Cafe | null>(null);
   const [table, setTable] = useState<Table | null>(null);
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
+  const [menuTitle, setMenuTitle] = useState<string>('');
+  const [menuLogo, setMenuLogo] = useState<string>('');
   const [cart, setCart] = useState<CartItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [showCheckout, setShowCheckout] = useState(false);
@@ -96,13 +102,26 @@ export default function PublicMenu() {
       // Fetch menu items
       const { data: menuItemsData, error: menuError } = await supabase
         .from('menu_items')
-        .select('*')
+        .select(`
+          *,
+          menus!inner(
+            title,
+            logo_url
+          )
+        `)
         .eq('cafe_id', cafeId)
         .eq('available', true)
         .order('name');
 
       if (menuError) throw menuError;
       setMenuItems(menuItemsData || []);
+      
+      // Set menu title and logo from first menu item
+      if (menuItemsData && menuItemsData.length > 0) {
+        const firstItem = menuItemsData[0];
+        setMenuTitle(firstItem.menus?.title || 'Menu');
+        setMenuLogo(firstItem.menus?.logo_url || '');
+      }
     } catch (error) {
       console.error('Error fetching data:', error);
       toast({
@@ -323,173 +342,331 @@ export default function PublicMenu() {
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      {/* Header */}
-      <div className="bg-primary/5 border-b">
-        <div className="max-w-4xl mx-auto p-4">
-          <div className="flex items-center justify-between">
+    <div className="min-h-screen bg-gradient-to-br from-background via-background to-primary/5">
+      {/* Hero Header */}
+      <div className="bg-gradient-to-r from-primary to-primary/80 text-primary-foreground">
+        <div className="max-w-6xl mx-auto px-4 py-8">
+          <div className="flex flex-col md:flex-row items-center gap-6">
             <div className="flex items-center gap-4">
-              {cafe.logo && (
-                <img src={cafe.logo} alt={cafe.name} className="w-12 h-12 rounded-full object-cover" />
+              {(cafe.logo || menuLogo) && (
+                <div className="relative">
+                  <img 
+                    src={menuLogo || cafe.logo} 
+                    alt={menuTitle || cafe.name} 
+                    className="w-20 h-20 rounded-full object-cover border-4 border-white/20 shadow-lg" 
+                  />
+                  <div className="absolute inset-0 rounded-full bg-gradient-to-tr from-transparent to-white/20"></div>
+                </div>
               )}
               <div>
-                <h1 className="text-2xl font-bold">{cafe.name}</h1>
-                <p className="text-sm text-muted-foreground">{table.label}</p>
-                {cafe.address && (
-                  <p className="text-sm text-muted-foreground">{cafe.address}</p>
-                )}
+                <h1 className="text-3xl md:text-4xl font-bold mb-1">{cafe.name}</h1>
+                <p className="text-primary-foreground/90 text-lg">{menuTitle}</p>
+                <div className="flex items-center gap-2 mt-2">
+                  <Badge variant="secondary" className="bg-white/20 text-primary-foreground border-white/30">
+                    {table.label}
+                  </Badge>
+                  {cafe.address && (
+                    <p className="text-sm text-primary-foreground/80">{cafe.address}</p>
+                  )}
+                </div>
               </div>
             </div>
-            <Button asChild variant="outline" size="sm">
-              <a href="/customer-auth">Track Orders</a>
-            </Button>
+            <div className="ml-auto">
+              <Button asChild variant="secondary" size="lg" className="bg-white text-primary hover:bg-white/90">
+                <a href="/customer-auth" className="flex items-center gap-2">
+                  <ShoppingCart className="h-5 w-5" />
+                  Track Orders
+                </a>
+              </Button>
+            </div>
           </div>
         </div>
       </div>
 
-      <div className="max-w-4xl mx-auto p-4">
-        {/* Menu Items */}
-        <div className="mb-6">
-          <h2 className="text-xl font-semibold mb-4">Menu</h2>
+      <div className="max-w-6xl mx-auto px-4 py-8">
+        {/* Menu Section */}
+        <div className="mb-8">
+          <div className="text-center mb-8">
+            <h2 className="text-3xl font-bold bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent mb-2">
+              Our Menu
+            </h2>
+            <div className="w-24 h-1 bg-gradient-to-r from-primary to-primary/50 mx-auto rounded-full"></div>
+          </div>
+          
           {menuItems.length === 0 ? (
-            <p className="text-center py-8 text-muted-foreground">
-              No menu items available at the moment
-            </p>
+            <Card className="border-dashed border-2">
+              <CardContent className="py-16">
+                <div className="text-center">
+                  <ShoppingCart className="h-16 w-16 mx-auto text-muted-foreground mb-4 opacity-50" />
+                  <h3 className="text-xl font-semibold mb-2">No Menu Items Available</h3>
+                  <p className="text-muted-foreground">
+                    We're working on updating our menu. Please check back soon!
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
           ) : (
-            <div className="grid gap-4 md:grid-cols-2">
-              {menuItems.map((item) => (
-                <Card key={item.id}>
-                  <CardContent className="p-4">
-                    <div className="flex justify-between items-start gap-4">
-                      <div className="flex-1">
-                        <h3 className="font-semibold">{item.name}</h3>
-                        {item.description && (
-                          <p className="text-sm text-muted-foreground mt-1">{item.description}</p>
-                        )}
-                        <p className="text-lg font-bold mt-2">₹{item.price}</p>
-                        
-                        <div className="flex items-center gap-2 mt-2">
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => removeFromCart(item.id)}
-                            disabled={!cart.find(cartItem => cartItem.id === item.id)}
-                          >
-                            <Minus className="h-4 w-4" />
-                          </Button>
-                          <span className="w-8 text-center">
-                            {cart.find(cartItem => cartItem.id === item.id)?.quantity || 0}
-                          </span>
-                          <Button
-                            size="sm"
-                            onClick={() => addToCart(item)}
-                          >
-                            <Plus className="h-4 w-4" />
-                          </Button>
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {menuItems.map((item) => {
+                const cartItem = cart.find(cartItem => cartItem.id === item.id);
+                const quantity = cartItem?.quantity || 0;
+                
+                return (
+                  <Card key={item.id} className="group hover:shadow-xl transition-all duration-300 border-0 shadow-lg overflow-hidden">
+                    <div className="relative">
+                      {item.image ? (
+                        <div className="relative h-48 overflow-hidden">
+                          <img 
+                            src={item.image} 
+                            alt={item.name}
+                            className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                          />
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent"></div>
                         </div>
-                      </div>
-                      {item.image && (
-                        <img 
-                          src={item.image} 
-                          alt={item.name}
-                          className="w-20 h-20 rounded-lg object-cover"
-                        />
+                      ) : (
+                        <div className="h-48 bg-gradient-to-br from-primary/10 to-primary/5 flex items-center justify-center">
+                          <ShoppingCart className="h-16 w-16 text-primary/30" />
+                        </div>
+                      )}
+                      
+                      {/* Quantity Badge */}
+                      {quantity > 0 && (
+                        <div className="absolute top-3 right-3">
+                          <Badge className="bg-primary text-primary-foreground px-3 py-1 text-sm font-bold shadow-lg">
+                            {quantity}
+                          </Badge>
+                        </div>
                       )}
                     </div>
-                  </CardContent>
-                </Card>
-              ))}
+                    
+                    <CardContent className="p-6">
+                      <div className="space-y-4">
+                        <div>
+                          <h3 className="text-xl font-bold text-foreground group-hover:text-primary transition-colors">
+                            {item.name}
+                          </h3>
+                          {item.description && (
+                            <p className="text-muted-foreground mt-2 text-sm leading-relaxed">
+                              {item.description}
+                            </p>
+                          )}
+                        </div>
+                        
+                        <div className="flex items-center justify-between">
+                          <div className="text-2xl font-bold text-primary">
+                            ₹{item.price.toLocaleString()}
+                          </div>
+                          
+                          <div className="flex items-center gap-3">
+                            {quantity > 0 && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => removeFromCart(item.id)}
+                                className="w-8 h-8 p-0 hover:bg-destructive hover:text-destructive-foreground"
+                              >
+                                <Minus className="h-4 w-4" />
+                              </Button>
+                            )}
+                            
+                            {quantity > 0 && (
+                              <span className="min-w-8 text-center font-bold text-lg">
+                                {quantity}
+                              </span>
+                            )}
+                            
+                            <Button
+                              size="sm"
+                              onClick={() => addToCart(item)}
+                              className="w-8 h-8 p-0 bg-primary hover:bg-primary/90 shadow-lg"
+                            >
+                              <Plus className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                );
+              })}
             </div>
           )}
         </div>
+      </div>
 
-        {/* Cart Summary */}
-        {cart.length > 0 && (
-          <div className="fixed bottom-0 left-0 right-0 bg-background border-t p-4">
-            <div className="max-w-4xl mx-auto flex items-center justify-between">
-              <div>
-                <p className="font-semibold">
-                  {cart.reduce((total, item) => total + item.quantity, 0)} items
-                </p>
-                <p className="text-sm text-muted-foreground">₹{getTotalAmount()}</p>
+      {/* Floating Cart Summary */}
+      {cart.length > 0 && (
+        <div className="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-lg border-t border-border/50 p-4 shadow-2xl z-50">
+          <div className="max-w-6xl mx-auto flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <div className="bg-primary text-primary-foreground rounded-full w-10 h-10 flex items-center justify-center font-bold">
+                {cart.reduce((total, item) => total + item.quantity, 0)}
               </div>
-              <Dialog open={showCheckout} onOpenChange={setShowCheckout}>
-                <DialogTrigger asChild>
-                  <Button>
-                    <ShoppingCart className="h-4 w-4 mr-2" />
-                    Checkout
-                  </Button>
-                </DialogTrigger>
-                <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
-                  <DialogHeader>
-                    <DialogTitle>Place Your Order</DialogTitle>
-                    <DialogDescription>
-                      Review your order and provide your details
-                    </DialogDescription>
-                  </DialogHeader>
-                  
-                  <div className="space-y-4">
-                    {/* Order Summary */}
-                    <div>
-                      <h4 className="font-semibold mb-2">Order Summary</h4>
-                      <div className="space-y-2">
+              <div>
+                <p className="font-bold text-lg">
+                  ₹{getTotalAmount().toLocaleString()}
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  {cart.length} item{cart.length > 1 ? 's' : ''} in cart
+                </p>
+              </div>
+            </div>
+            <Dialog open={showCheckout} onOpenChange={setShowCheckout}>
+              <DialogTrigger asChild>
+                <Button size="lg" className="bg-gradient-to-r from-primary to-primary/90 hover:from-primary/90 hover:to-primary text-primary-foreground shadow-lg">
+                  <ShoppingCart className="h-5 w-5 mr-2" />
+                  Checkout
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto bg-white/95 backdrop-blur-lg">
+                <DialogHeader>
+                  <DialogTitle className="text-2xl bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">
+                    Complete Your Order
+                  </DialogTitle>
+                  <DialogDescription className="text-base">
+                    Review your selection and provide your details
+                  </DialogDescription>
+                </DialogHeader>
+                
+                <div className="space-y-6">
+                  {/* Order Summary */}
+                  <Card className="border-primary/20">
+                    <CardHeader className="pb-3">
+                      <CardTitle className="text-lg flex items-center gap-2">
+                        <ShoppingCart className="h-5 w-5 text-primary" />
+                        Order Summary
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="space-y-3">
                         {cart.map((item) => (
-                          <div key={item.id} className="flex justify-between text-sm">
-                            <span>{item.name} x{item.quantity}</span>
-                            <span>₹{item.price * item.quantity}</span>
+                          <div key={item.id} className="flex justify-between items-center p-3 bg-primary/5 rounded-lg">
+                            <div>
+                              <p className="font-medium">{item.name}</p>
+                              <p className="text-sm text-muted-foreground">Qty: {item.quantity}</p>
+                            </div>
+                            <p className="font-bold text-primary">₹{(item.price * item.quantity).toLocaleString()}</p>
                           </div>
                         ))}
-                        <div className="border-t pt-2 flex justify-between font-semibold">
-                          <span>Total</span>
-                          <span>₹{getTotalAmount()}</span>
+                        <div className="border-t pt-3 flex justify-between items-center bg-gradient-to-r from-primary/10 to-primary/5 p-3 rounded-lg">
+                          <span className="text-lg font-bold">Total</span>
+                          <span className="text-xl font-bold text-primary">₹{getTotalAmount().toLocaleString()}</span>
                         </div>
                       </div>
-                    </div>
+                    </CardContent>
+                  </Card>
 
-                    {/* Customer Details */}
-                    <div className="space-y-3">
-                      <div>
-                        <Label htmlFor="customer-name">Name *</Label>
+                  {/* Customer Details */}
+                  <Card className="border-primary/20">
+                    <CardHeader className="pb-3">
+                      <CardTitle className="text-lg">Your Details</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="customer-name" className="text-sm font-medium">Name *</Label>
                         <Input
                           id="customer-name"
                           value={customerName}
                           onChange={(e) => setCustomerName(e.target.value)}
                           placeholder="Your name"
+                          className="border-primary/30 focus:border-primary"
                         />
                       </div>
-                      <div>
-                        <Label htmlFor="customer-phone">Phone or Email (Optional)</Label>
+                      <div className="space-y-2">
+                        <Label htmlFor="customer-phone" className="text-sm font-medium">Phone or Email (Optional)</Label>
                         <Input
                           id="customer-phone"
                           value={customerPhone}
                           onChange={(e) => setCustomerPhone(e.target.value)}
                           placeholder="Your phone number or email"
+                          className="border-primary/30 focus:border-primary"
                         />
-                        <p className="text-xs text-muted-foreground mt-1">
-                          Provide email to create account and track orders
+                        <p className="text-xs text-muted-foreground">
+                          💡 Provide email to create account and track orders
                         </p>
                       </div>
-                      <div>
-                        <Label htmlFor="order-notes">Special Instructions (Optional)</Label>
+                      <div className="space-y-2">
+                        <Label htmlFor="order-notes" className="text-sm font-medium">Special Instructions (Optional)</Label>
                         <Textarea
                           id="order-notes"
                           value={orderNotes}
                           onChange={(e) => setOrderNotes(e.target.value)}
-                          placeholder="Any special requests..."
+                          placeholder="Any special requests or dietary preferences..."
                           rows={3}
+                          className="border-primary/30 focus:border-primary"
                         />
                       </div>
-                    </div>
+                    </CardContent>
+                  </Card>
 
-                    {/* Payment Method Selection */}
-                    {cafe && (cafe.allow_payment_choice && !cafe.require_online_payment) && (
-                      <div className="space-y-3">
-                        <Label>Payment Method</Label>
+                  {/* Payment Method Selection */}
+                  {cafe && (cafe.allow_payment_choice && !cafe.require_online_payment) && (
+                    <Card className="border-primary/20">
+                      <CardHeader className="pb-3">
+                        <CardTitle className="text-lg">Payment Method</CardTitle>
+                      </CardHeader>
+                      <CardContent>
                         <RadioGroup value={paymentMethod} onValueChange={(value: 'online' | 'cash') => setPaymentMethod(value)}>
-                          <div className="flex items-center space-x-2">
+                          <div className="flex items-center space-x-3 p-3 border rounded-lg hover:bg-primary/5 transition-colors">
                             <RadioGroupItem value="cash" id="cash" />
-                            <Label htmlFor="cash">Pay at Counter (Cash)</Label>
+                            <Label htmlFor="cash" className="flex-1 cursor-pointer">
+                              <div>
+                                <p className="font-medium">Pay at Counter</p>
+                                <p className="text-sm text-muted-foreground">Cash payment when you receive your order</p>
+                              </div>
+                            </Label>
                           </div>
+                          <div className="flex items-center space-x-3 p-3 border rounded-lg hover:bg-primary/5 transition-colors">
+                            <RadioGroupItem value="online" id="online" />
+                            <Label htmlFor="online" className="flex-1 cursor-pointer">
+                              <div>
+                                <p className="font-medium">Pay Online</p>
+                                <p className="text-sm text-muted-foreground">Secure online payment via Razorpay</p>
+                              </div>
+                            </Label>
+                          </div>
+                        </RadioGroup>
+                      </CardContent>
+                    </Card>
+                  )}
+
+                  {cafe?.require_online_payment && (
+                    <Card className="border-amber-200 bg-amber-50">
+                      <CardContent className="p-4">
+                        <div className="flex items-center gap-2 text-amber-800">
+                          <div className="w-2 h-2 bg-amber-500 rounded-full"></div>
+                          <p className="text-sm font-medium">Online payment required for this cafe</p>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  )}
+
+                  <div className="flex gap-3 pt-4">
+                    <Button
+                      onClick={() => setShowCheckout(false)}
+                      variant="outline"
+                      className="flex-1"
+                      disabled={placing}
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      onClick={placeOrder}
+                      disabled={placing || !customerName.trim() || cart.length === 0}
+                      className="flex-1 bg-gradient-to-r from-primary to-primary/90 hover:from-primary/90 hover:to-primary"
+                    >
+                      {placing ? (
+                        <div className="flex items-center gap-2">
+                          <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                          Processing...
+                        </div>
+                      ) : (
+                        `Place Order • ₹${getTotalAmount().toLocaleString()}`
+                      )}
+                    </Button>
+                  </div>
+                </div>
+              </DialogContent>
                           <div className="flex items-center space-x-2">
                             <RadioGroupItem value="online" id="online" />
                             <Label htmlFor="online">Pay Online</Label>

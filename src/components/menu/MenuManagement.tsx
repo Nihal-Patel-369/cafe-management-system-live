@@ -24,6 +24,7 @@ interface Menu {
   title: string;
   is_active: boolean;
   cafe_id: string;
+  logo_url?: string;
 }
 
 export default function MenuManagement() {
@@ -174,13 +175,21 @@ export default function MenuManagement() {
                 {menuItems.length} items in menu
               </p>
             </div>
-            <Button 
-              onClick={() => setShowItemForm(true)}
-              className="flex items-center gap-2"
-            >
-              <Plus className="h-4 w-4" />
-              Add Menu Item
-            </Button>
+            <div className="flex gap-2">
+              <Button 
+                variant="outline"
+                onClick={() => window.location.href = '/cafe-owner?tab=menu-settings'}
+              >
+                Menu Settings
+              </Button>
+              <Button 
+                onClick={() => setShowItemForm(true)}
+                className="flex items-center gap-2"
+              >
+                <Plus className="h-4 w-4" />
+                Add Menu Item
+              </Button>
+            </div>
           </div>
 
           {showItemForm && (
