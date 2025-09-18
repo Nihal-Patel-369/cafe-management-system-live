@@ -667,65 +667,10 @@ export default function PublicMenu() {
                   </div>
                 </div>
               </DialogContent>
-                          <div className="flex items-center space-x-2">
-                            <RadioGroupItem value="online" id="online" />
-                            <Label htmlFor="online">Pay Online</Label>
-                          </div>
-                        </RadioGroup>
-                        {paymentMethod === 'online' && (
-                          <p className="text-xs text-muted-foreground">
-                            You will be redirected to payment gateway after placing the order
-                          </p>
-                        )}
-                        {paymentMethod === 'cash' && (
-                          <p className="text-xs text-muted-foreground">
-                            Please pay at the counter when your order is ready
-                          </p>
-                        )}
-                      </div>
-                    )}
-
-                    {/* Show payment info for cafes with specific payment requirements */}
-                    {cafe && cafe.require_online_payment && (
-                      <div className="bg-primary/5 border border-primary/20 rounded-lg p-3">
-                        <p className="text-sm font-medium">Online Payment Required</p>
-                        <p className="text-xs text-muted-foreground mt-1">
-                          This cafe requires online payment for all orders
-                        </p>
-                      </div>
-                    )}
-
-                    {cafe && !cafe.allow_payment_choice && !cafe.require_online_payment && (
-                      <div className="bg-muted rounded-lg p-3">
-                        <p className="text-sm font-medium">Cash Payment Only</p>
-                        <p className="text-xs text-muted-foreground mt-1">
-                          Please pay at the counter when your order is ready
-                        </p>
-                      </div>
-                    )}
-
-                    <div className="flex gap-2">
-                      <Button 
-                        onClick={placeOrder} 
-                        disabled={placing || !customerName.trim()}
-                        className="flex-1"
-                      >
-                        {placing ? 'Placing Order...' : 'Place Order'}
-                      </Button>
-                      <Button 
-                        variant="outline" 
-                        onClick={() => setShowCheckout(false)}
-                      >
-                        Cancel
-                      </Button>
-                    </div>
-                  </div>
-                </DialogContent>
-              </Dialog>
-            </div>
+            </Dialog>
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }

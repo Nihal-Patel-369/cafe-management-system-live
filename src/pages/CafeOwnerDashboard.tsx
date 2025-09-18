@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/hooks/useAuth';
+import { useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -17,6 +18,7 @@ import {
 import CreateCafeForm from '@/components/cafe/CreateCafeForm';
 import CafeSettings from '@/components/cafe/CafeSettings';
 import MenuManagement from '@/components/menu/MenuManagement';
+import MenuSettings from '@/components/menu/MenuSettings';
 import TableManagement from '@/components/table/TableManagement';
 import AdvertisementRequests from '@/components/cafe/AdvertisementRequests';
 import SpecificAdMessages from '@/components/cafe/SpecificAdMessages';
@@ -42,9 +44,13 @@ interface Order {
 
 export default function CafeOwnerDashboard() {
   const { profile, signOut } = useAuth();
+  const [searchParams] = useSearchParams();
   const [cafe, setCafe] = useState<Cafe | null>(null);
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
+  
+  // Get the tab from URL params or default to 'orders'
+  const defaultTab = searchParams.get('tab') || 'orders';
 
   const fetchCafeData = useCallback(async () => {
     if (!profile?.cafe_id) {
@@ -281,10 +287,11 @@ export default function CafeOwnerDashboard() {
           </Card>
         </div>
 
-        <Tabs defaultValue="orders" className="space-y-4">
+        <Tabs defaultValue={defaultTab} className="space-y-4">
           <TabsList>
             <TabsTrigger value="orders">Orders</TabsTrigger>
             <TabsTrigger value="menu">Menu</TabsTrigger>
+            <TabsTrigger value="menu-settings">Menu Settings</TabsTrigger>
             <TabsTrigger value="tables">Tables</TabsTrigger>
             <TabsTrigger value="advertisements">Ads</TabsTrigger>
             <TabsTrigger value="settings">Settings</TabsTrigger>
@@ -392,6 +399,10 @@ export default function CafeOwnerDashboard() {
 
           <TabsContent value="menu">
             <MenuManagement />
+          </TabsContent>
+
+          <TabsContent value="menu-settings">
+            <MenuSettings />
           </TabsContent>
 
           <TabsContent value="tables">
