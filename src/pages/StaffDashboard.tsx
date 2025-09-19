@@ -128,19 +128,19 @@ export default function StaffDashboard() {
   const completedOrders = orders.filter(order => order.status === 'served');
 
   return (
-    <div className="min-h-screen bg-background p-6">
+    <div className="min-h-screen bg-background p-4 sm:p-6">
       <div className="max-w-7xl mx-auto">
-        <div className="flex justify-between items-center mb-8">
+        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-8">
           <div>
-            <h1 className="text-3xl font-bold">Staff Dashboard</h1>
+            <h1 className="text-2xl sm:text-3xl font-bold">Staff Dashboard</h1>
             <p className="text-muted-foreground">Manage incoming orders</p>
           </div>
-          <Button onClick={signOut} variant="outline">
+          <Button onClick={signOut} variant="outline" className="self-start sm:self-auto">
             Sign Out
           </Button>
         </div>
 
-        <div className="grid gap-6 md:grid-cols-4 mb-8">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 mb-8">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">Pending Orders</CardTitle>
@@ -183,7 +183,7 @@ export default function StaffDashboard() {
           </Card>
         </div>
 
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-6 lg:grid-cols-3">
           {/* Pending Orders */}
           <Card>
             <CardHeader>

@@ -168,23 +168,24 @@ export default function MenuManagement() {
         </Card>
       ) : (
         <>
-          <div className="flex justify-between items-center">
+          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
             <div>
-              <h2 className="text-2xl font-bold">{activeMenu.title}</h2>
+              <h2 className="text-xl sm:text-2xl font-bold">{activeMenu.title}</h2>
               <p className="text-muted-foreground">
                 {menuItems.length} items in menu
               </p>
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-col sm:flex-row gap-2">
               <Button 
                 variant="outline"
                 onClick={() => window.location.href = '/cafe-owner?tab=menu-settings'}
+                className="text-sm"
               >
                 Menu Settings
               </Button>
               <Button 
                 onClick={() => setShowItemForm(true)}
-                className="flex items-center gap-2"
+                className="flex items-center gap-2 text-sm"
               >
                 <Plus className="h-4 w-4" />
                 Add Menu Item
@@ -213,7 +214,7 @@ export default function MenuManagement() {
             </Card>
           )}
 
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {menuItems.map((item) => (
               <MenuItemCard
                 key={item.id}

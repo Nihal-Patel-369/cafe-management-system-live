@@ -226,19 +226,19 @@ export default function CafeOwnerDashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-background p-6">
+    <div className="min-h-screen bg-background p-4 sm:p-6">
       <div className="max-w-7xl mx-auto">
-        <div className="flex justify-between items-center mb-8">
+        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-8">
           <div>
-            <h1 className="text-3xl font-bold">{cafe.name}</h1>
+            <h1 className="text-2xl sm:text-3xl font-bold">{cafe.name}</h1>
             <p className="text-muted-foreground">Cafe Owner Dashboard</p>
           </div>
-          <Button onClick={signOut} variant="outline">
+          <Button onClick={signOut} variant="outline" className="self-start sm:self-auto">
             Sign Out
           </Button>
         </div>
 
-        <div className="grid gap-6 md:grid-cols-4 mb-8">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 mb-8">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">Today's Orders</CardTitle>
@@ -288,13 +288,13 @@ export default function CafeOwnerDashboard() {
         </div>
 
         <Tabs defaultValue={defaultTab} className="space-y-4">
-          <TabsList>
-            <TabsTrigger value="orders">Orders</TabsTrigger>
-            <TabsTrigger value="menu">Menu</TabsTrigger>
-            <TabsTrigger value="menu-settings">Menu Settings</TabsTrigger>
-            <TabsTrigger value="tables">Tables</TabsTrigger>
-            <TabsTrigger value="advertisements">Ads</TabsTrigger>
-            <TabsTrigger value="settings">Settings</TabsTrigger>
+          <TabsList className="grid w-full grid-cols-3 sm:grid-cols-6 h-auto">
+            <TabsTrigger value="orders" className="text-xs sm:text-sm py-2">Orders</TabsTrigger>
+            <TabsTrigger value="menu" className="text-xs sm:text-sm py-2">Menu</TabsTrigger>
+            <TabsTrigger value="menu-settings" className="text-xs sm:text-sm py-2">Menu Settings</TabsTrigger>
+            <TabsTrigger value="tables" className="text-xs sm:text-sm py-2">Tables</TabsTrigger>
+            <TabsTrigger value="advertisements" className="text-xs sm:text-sm py-2">Ads</TabsTrigger>
+            <TabsTrigger value="settings" className="text-xs sm:text-sm py-2">Settings</TabsTrigger>
           </TabsList>
 
           <TabsContent value="orders" className="space-y-4">
@@ -309,9 +309,9 @@ export default function CafeOwnerDashboard() {
                 <div className="space-y-4">
                   {orders.map((order) => (
                     <div key={order.id} className="border rounded-lg p-4">
-                      <div className="flex justify-between items-start mb-2">
-                        <div>
-                          <p className="font-medium">
+                      <div className="flex flex-col sm:flex-row sm:justify-between gap-3 mb-3">
+                        <div className="flex-1 min-w-0">
+                          <p className="font-medium truncate">
                             {order.customer_name || 'Customer'} 
                             {order.customer_phone && ` - ${order.customer_phone}`}
                           </p>
@@ -319,35 +319,36 @@ export default function CafeOwnerDashboard() {
                             {new Date(order.created_at).toLocaleString()}
                           </p>
                         </div>
-                        <div className="text-right">
-                          <p className="font-bold">₹{order.total_amount}</p>
-                          <div className="flex items-center gap-2 justify-end">
+                        <div className="text-left sm:text-right flex-shrink-0">
+                          <p className="font-bold text-lg">₹{order.total_amount}</p>
+                          <div className="flex sm:justify-end items-center gap-2 mt-1">
                             {order.payment_status === 'completed' && (
                               <div className="bg-green-500 rounded-full p-1">
                                 <CheckCircle className="h-3 w-3 text-white" />
                               </div>
                             )}
-                            <Badge variant={order.payment_status === 'completed' ? 'default' : 'secondary'}>
+                            <Badge variant={order.payment_status === 'completed' ? 'default' : 'secondary'} className="text-xs">
                               {order.payment_status}
                             </Badge>
                           </div>
                         </div>
                       </div>
-                      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-                        <div className="flex items-center gap-2">
-                          <Badge variant="outline">{order.status}</Badge>
+                      <div className="flex flex-col gap-3">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Badge variant="outline" className="text-xs">{order.status}</Badge>
                           {order.payment_status === 'pending' && (
-                            <Badge variant="secondary" className="text-yellow-600 border-yellow-600">
+                            <Badge variant="secondary" className="text-yellow-600 border-yellow-600 text-xs">
                               Payment Pending
                             </Badge>
                           )}
                         </div>
-                        <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
-                          <div className="flex gap-2">
+                        <div className="flex flex-col sm:flex-row gap-2">
+                          <div className="flex flex-wrap gap-2">
                             {order.status === 'received' && (
                               <Button 
                                 size="sm" 
                                 onClick={() => updateOrderStatus(order.id, 'preparing')}
+                                className="flex-1 sm:flex-none text-xs"
                               >
                                 Start Preparing
                               </Button>
@@ -356,6 +357,7 @@ export default function CafeOwnerDashboard() {
                               <Button 
                                 size="sm" 
                                 onClick={() => updateOrderStatus(order.id, 'ready')}
+                                className="flex-1 sm:flex-none text-xs"
                               >
                                 Mark Ready
                               </Button>
@@ -364,6 +366,7 @@ export default function CafeOwnerDashboard() {
                               <Button 
                                 size="sm" 
                                 onClick={() => updateOrderStatus(order.id, 'served')}
+                                className="flex-1 sm:flex-none text-xs"
                               >
                                 Mark Served
                               </Button>
@@ -373,7 +376,7 @@ export default function CafeOwnerDashboard() {
                             value={order.payment_status} 
                             onValueChange={(value) => updatePaymentStatus(order.id, value as any)}
                           >
-                            <SelectTrigger className="w-full sm:w-[140px] h-8">
+                            <SelectTrigger className="w-full sm:w-[140px] h-9 text-xs">
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent>

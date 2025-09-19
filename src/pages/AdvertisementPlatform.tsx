@@ -87,7 +87,7 @@ function SpecificCafeAdForm({ cafeId, cafeName }: { cafeId: string; cafeName: st
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid sm:grid-cols-2 gap-4">
         <div>
           <Label htmlFor="business_name">Business Name</Label>
           <Input
@@ -108,7 +108,7 @@ function SpecificCafeAdForm({ cafeId, cafeName }: { cafeId: string; cafeName: st
           />
         </div>
       </div>
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid sm:grid-cols-2 gap-4">
         <div>
           <Label htmlFor="business_contact">Contact Number</Label>
           <Input
@@ -353,7 +353,7 @@ export default function AdvertisementPlatform() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-8">
+      <div className="container mx-auto px-4 py-6 sm:py-8">
       <div className="space-y-8">
         {/* Header */}
         <div className="text-center space-y-4">
@@ -371,7 +371,7 @@ export default function AdvertisementPlatform() {
                 Advertise Your Business
               </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-[600px]">
+            <DialogContent className="sm:max-w-[600px] mx-4 sm:mx-0 max-h-[90vh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle>Submit Advertisement Request</DialogTitle>
                 <DialogDescription>
@@ -379,7 +379,7 @@ export default function AdvertisementPlatform() {
                 </DialogDescription>
               </DialogHeader>
               <form onSubmit={handleSubmitAdvertisement} className="space-y-4">
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid sm:grid-cols-2 gap-4">
                   <div>
                     <Label htmlFor="business_name">Business Name</Label>
                     <Input
@@ -400,7 +400,7 @@ export default function AdvertisementPlatform() {
                     />
                   </div>
                 </div>
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid sm:grid-cols-2 gap-4">
                   <div>
                     <Label htmlFor="business_contact">Contact Number</Label>
                     <Input
@@ -443,7 +443,7 @@ export default function AdvertisementPlatform() {
         </div>
 
         {/* Overall Statistics */}
-        <div className="grid gap-4 md:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">Total Cafes</CardTitle>

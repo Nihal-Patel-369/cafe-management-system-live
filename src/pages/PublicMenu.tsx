@@ -345,35 +345,35 @@ export default function PublicMenu() {
     <div className="min-h-screen bg-gradient-to-br from-background via-background to-primary/5">
       {/* Hero Header */}
       <div className="bg-gradient-to-r from-primary to-primary/80 text-primary-foreground">
-        <div className="max-w-6xl mx-auto px-4 py-8">
-          <div className="flex flex-col md:flex-row items-center gap-6">
-            <div className="flex items-center gap-4">
+        <div className="max-w-6xl mx-auto px-4 py-6 sm:py-8">
+          <div className="flex flex-col lg:flex-row items-start lg:items-center gap-6">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 flex-1">
               {(cafe.logo || menuLogo) && (
-                <div className="relative">
+                <div className="relative flex-shrink-0">
                   <img 
                     src={menuLogo || cafe.logo} 
                     alt={menuTitle || cafe.name} 
-                    className="w-20 h-20 rounded-full object-cover border-4 border-white/20 shadow-lg" 
+                    className="w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover border-4 border-white/20 shadow-lg" 
                   />
                   <div className="absolute inset-0 rounded-full bg-gradient-to-tr from-transparent to-white/20"></div>
                 </div>
               )}
-              <div>
-                <h1 className="text-3xl md:text-4xl font-bold mb-1">{cafe.name}</h1>
-                <p className="text-primary-foreground/90 text-lg">{menuTitle}</p>
-                <div className="flex items-center gap-2 mt-2">
-                  <Badge variant="secondary" className="bg-white/20 text-primary-foreground border-white/30">
+              <div className="flex-1 min-w-0">
+                <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold mb-1 break-words">{cafe.name}</h1>
+                <p className="text-primary-foreground/90 text-base sm:text-lg">{menuTitle}</p>
+                <div className="flex flex-wrap items-center gap-2 mt-2">
+                  <Badge variant="secondary" className="bg-white/20 text-primary-foreground border-white/30 text-xs sm:text-sm">
                     {table.label}
                   </Badge>
                   {cafe.address && (
-                    <p className="text-sm text-primary-foreground/80">{cafe.address}</p>
+                    <p className="text-xs sm:text-sm text-primary-foreground/80 break-words">{cafe.address}</p>
                   )}
                 </div>
               </div>
             </div>
-            <div className="ml-auto">
-              <Button asChild variant="secondary" size="lg" className="bg-white text-primary hover:bg-white/90">
-                <a href="/customer-auth" className="flex items-center gap-2">
+            <div className="w-full sm:w-auto">
+              <Button asChild variant="secondary" size="lg" className="bg-white text-primary hover:bg-white/90 w-full sm:w-auto">
+                <a href="/customer-auth" className="flex items-center justify-center gap-2">
                   <ShoppingCart className="h-5 w-5" />
                   Track Orders
                 </a>
@@ -383,14 +383,14 @@ export default function PublicMenu() {
         </div>
       </div>
 
-      <div className="max-w-6xl mx-auto px-4 py-8">
+      <div className="max-w-6xl mx-auto px-4 py-6 sm:py-8">
         {/* Menu Section */}
         <div className="mb-8">
-          <div className="text-center mb-8">
-            <h2 className="text-3xl font-bold bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent mb-2">
+          <div className="text-center mb-6 sm:mb-8">
+            <h2 className="text-2xl sm:text-3xl font-bold bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent mb-2">
               Our Menu
             </h2>
-            <div className="w-24 h-1 bg-gradient-to-r from-primary to-primary/50 mx-auto rounded-full"></div>
+            <div className="w-20 sm:w-24 h-1 bg-gradient-to-r from-primary to-primary/50 mx-auto rounded-full"></div>
           </div>
           
           {menuItems.length === 0 ? (
@@ -406,7 +406,7 @@ export default function PublicMenu() {
               </CardContent>
             </Card>
           ) : (
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {menuItems.map((item) => {
                 const cartItem = cart.find(cartItem => cartItem.id === item.id);
                 const quantity = cartItem?.quantity || 0;
@@ -497,13 +497,13 @@ export default function PublicMenu() {
       {/* Floating Cart Summary */}
       {cart.length > 0 && (
         <div className="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-lg border-t border-border/50 p-4 shadow-2xl z-50">
-          <div className="max-w-6xl mx-auto flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <div className="bg-primary text-primary-foreground rounded-full w-10 h-10 flex items-center justify-center font-bold">
+          <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div className="flex items-center gap-4 w-full sm:w-auto">
+              <div className="bg-primary text-primary-foreground rounded-full w-10 h-10 flex items-center justify-center font-bold flex-shrink-0">
                 {cart.reduce((total, item) => total + item.quantity, 0)}
               </div>
-              <div>
-                <p className="font-bold text-lg">
+              <div className="flex-1 min-w-0">
+                <p className="font-bold text-base sm:text-lg truncate">
                   ₹{getTotalAmount().toLocaleString()}
                 </p>
                 <p className="text-sm text-muted-foreground">
@@ -513,12 +513,12 @@ export default function PublicMenu() {
             </div>
             <Dialog open={showCheckout} onOpenChange={setShowCheckout}>
               <DialogTrigger asChild>
-                <Button size="lg" className="bg-gradient-to-r from-primary to-primary/90 hover:from-primary/90 hover:to-primary text-primary-foreground shadow-lg">
+                <Button size="lg" className="bg-gradient-to-r from-primary to-primary/90 hover:from-primary/90 hover:to-primary text-primary-foreground shadow-lg w-full sm:w-auto">
                   <ShoppingCart className="h-5 w-5 mr-2" />
                   Checkout
                 </Button>
               </DialogTrigger>
-              <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto bg-white/95 backdrop-blur-lg">
+              <DialogContent className="mx-4 sm:mx-0 max-w-md max-h-[90vh] overflow-y-auto bg-white/95 backdrop-blur-lg">
                 <DialogHeader>
                   <DialogTitle className="text-2xl bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">
                     Complete Your Order
@@ -641,11 +641,11 @@ export default function PublicMenu() {
                     </Card>
                   )}
 
-                  <div className="flex gap-3 pt-4">
+                  <div className="flex flex-col sm:flex-row gap-3 pt-4">
                     <Button
                       onClick={() => setShowCheckout(false)}
                       variant="outline"
-                      className="flex-1"
+                      className="order-2 sm:order-1 sm:flex-1"
                       disabled={placing}
                     >
                       Cancel
@@ -653,7 +653,7 @@ export default function PublicMenu() {
                     <Button
                       onClick={placeOrder}
                       disabled={placing || !customerName.trim() || cart.length === 0}
-                      className="flex-1 bg-gradient-to-r from-primary to-primary/90 hover:from-primary/90 hover:to-primary"
+                      className="order-1 sm:order-2 sm:flex-1 bg-gradient-to-r from-primary to-primary/90 hover:from-primary/90 hover:to-primary"
                     >
                       {placing ? (
                         <div className="flex items-center gap-2">

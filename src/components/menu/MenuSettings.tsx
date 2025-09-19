@@ -142,7 +142,7 @@ export default function MenuSettings() {
       {/* Menu Information */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
+          <CardTitle className="flex items-center gap-2 text-lg sm:text-xl">
             <ImageIcon className="h-5 w-5" />
             Menu Settings
           </CardTitle>
@@ -150,7 +150,7 @@ export default function MenuSettings() {
             Customize your menu appearance and branding
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent className="space-y-6">
           <div className="space-y-2">
             <Label htmlFor="menu-title">Menu Title</Label>
             <Input
@@ -158,6 +158,7 @@ export default function MenuSettings() {
               value={settings.title}
               onChange={(e) => setSettings(prev => ({ ...prev, title: e.target.value }))}
               placeholder="Enter menu title (e.g., Main Menu, Dinner Menu)"
+              className="text-base"
             />
           </div>
           
@@ -168,8 +169,9 @@ export default function MenuSettings() {
               value={settings.logo_url || ''}
               onChange={(e) => setSettings(prev => ({ ...prev, logo_url: e.target.value }))}
               placeholder="Enter menu logo image URL"
+              className="text-base"
             />
-            <p className="text-xs text-muted-foreground">
+            <p className="text-xs sm:text-sm text-muted-foreground">
               💡 This logo will appear on your public menu page along with your cafe logo
             </p>
           </div>
@@ -178,20 +180,22 @@ export default function MenuSettings() {
           {settings.logo_url && (
             <div className="space-y-2">
               <Label>Logo Preview</Label>
-              <div className="relative w-32 h-32 border-2 border-dashed border-primary/30 rounded-lg overflow-hidden">
-                <img 
-                  src={settings.logo_url} 
-                  alt="Menu Logo Preview"
-                  className="w-full h-full object-cover"
-                  onError={(e) => {
-                    e.currentTarget.style.display = 'none';
-                    e.currentTarget.nextElementSibling?.classList.remove('hidden');
-                  }}
-                />
-                <div className="hidden absolute inset-0 flex items-center justify-center bg-muted text-muted-foreground">
-                  <div className="text-center">
-                    <Upload className="h-8 w-8 mx-auto mb-2" />
-                    <p className="text-sm">Invalid URL</p>
+              <div className="flex justify-center sm:justify-start">
+                <div className="relative w-32 h-32 sm:w-40 sm:h-40 border-2 border-dashed border-primary/30 rounded-lg overflow-hidden">
+                  <img 
+                    src={settings.logo_url} 
+                    alt="Menu Logo Preview"
+                    className="w-full h-full object-cover"
+                    onError={(e) => {
+                      e.currentTarget.style.display = 'none';
+                      e.currentTarget.nextElementSibling?.classList.remove('hidden');
+                    }}
+                  />
+                  <div className="hidden absolute inset-0 flex items-center justify-center bg-muted text-muted-foreground">
+                    <div className="text-center">
+                      <Upload className="h-8 w-8 mx-auto mb-2" />
+                      <p className="text-sm">Invalid URL</p>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -201,11 +205,11 @@ export default function MenuSettings() {
       </Card>
 
       {/* Save Button */}
-      <div className="flex justify-end">
+      <div className="flex justify-center sm:justify-end">
         <Button 
           onClick={saveSettings} 
           disabled={saving || !settings.title.trim()}
-          className="min-w-[120px]"
+          className="w-full sm:w-auto min-w-[120px] text-base"
         >
           {saving ? 'Saving...' : 'Save Settings'}
         </Button>
