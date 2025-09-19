@@ -334,6 +334,26 @@ export default function CafeOwnerDashboard() {
                         </div>
                       </div>
                       <div className="flex flex-col gap-3">
+                        {/* Order Items Section */}
+                        <div className="mb-3 p-3 bg-muted/30 rounded-lg">
+                          <p className="text-sm font-semibold mb-2 text-primary">Order Items:</p>
+                          <div className="space-y-2">
+                            {Array.isArray(order.items) ? order.items.map((item: any, index: number) => (
+                              <div key={index} className="flex justify-between items-center text-sm bg-white/50 p-2 rounded border">
+                                <span className="font-medium">{item.name}</span>
+                                <div className="flex items-center gap-3 text-right">
+                                  <span className="text-muted-foreground">x{item.quantity}</span>
+                                  <span className="font-semibold text-primary">₹{(item.price * item.quantity).toFixed(2)}</span>
+                                </div>
+                              </div>
+                            )) : (
+                              <div className="text-sm text-muted-foreground bg-white/50 p-2 rounded border text-center">
+                                {typeof order.items === 'string' ? order.items : 'No items found'}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                        
                         <div className="flex flex-wrap items-center gap-2">
                           <Badge variant="outline" className="text-xs">{order.status}</Badge>
                           {order.payment_status === 'pending' && (
