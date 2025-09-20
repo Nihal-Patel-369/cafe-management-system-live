@@ -40,6 +40,7 @@ interface Order {
   customer_name?: string;
   customer_phone?: string;
   created_at: string;
+  special_instructions?: string;
 }
 
 export default function CafeOwnerDashboard() {

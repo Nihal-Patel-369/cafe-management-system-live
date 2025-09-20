@@ -15,6 +15,7 @@ interface Order {
   customer_name?: string;
   customer_phone?: string;
   created_at: string;
+  special_instructions?: string;
 }
 
 export default function StaffDashboard() {
@@ -225,6 +226,14 @@ export default function StaffDashboard() {
                         )}
                       </div>
                     </div>
+
+                    {/* Special Instructions */}
+                    {order.special_instructions && (
+                      <div className="mb-3 p-2 bg-amber-50 rounded border border-amber-200">
+                        <p className="text-sm font-semibold mb-1 text-amber-800">Special Instructions:</p>
+                        <p className="text-sm text-amber-700">{order.special_instructions}</p>
+                      </div>
+                    )}
                     <div className="space-y-2">
                       {order.status === 'received' && (
                         <Button 

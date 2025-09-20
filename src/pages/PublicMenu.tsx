@@ -10,7 +10,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Minus, Plus, ShoppingCart } from 'lucide-react';
+import { Minus, Plus, ShoppingCart, Search } from 'lucide-react';
+import jsPDF from 'jspdf';
 
 interface MenuItem {
   id: string;
@@ -59,6 +60,9 @@ export default function PublicMenu() {
   const [orderNotes, setOrderNotes] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<'online' | 'cash'>('cash');
   const [placing, setPlacing] = useState(false);
+  const [trackingOrderId, setTrackingOrderId] = useState('');
+  const [trackedOrder, setTrackedOrder] = useState<any>(null);
+  const [showTracking, setShowTracking] = useState(false);
 
   const fetchData = async () => {
     if (!cafeId || !tableId) return;
@@ -168,6 +172,90 @@ export default function PublicMenu() {
     return cart.reduce((total, item) => total + (item.price * item.quantity), 0);
   };
 
+  const generateBill = (order: any) => {
+    const doc = new jsPDF();
+    
+    // Header
+    doc.setFontSize(18);
+    doc.text(cafe?.name || 'Restaurant', 20, 30);
+    doc.setFontSize(12);
+    doc.text(cafe?.address || '', 20, 40);
+    
+    // Order details
+    doc.setFontSize(14);
+    doc.text(`Order ID: ${order.id.slice(-8).toUpperCase()}`, 20, 60);
+    doc.text(`Date: ${new Date(order.created_at || Date.now()).toLocaleDateString()}`, 20, 70);
+    doc.text(`Time: ${new Date(order.created_at || Date.now()).toLocaleTimeString()}`, 20, 80);
+    doc.text(`Customer: ${order.customer_name}`, 20, 90);
+    doc.text(`Table: ${table?.label}`, 20, 100);
+    
+    // Items
+    doc.text('Items:', 20, 120);
+    let yPos = 130;
+    
+    if (Array.isArray(order.items)) {
+      order.items.forEach((item: any) => {
+        doc.text(`${item.name} x ${item.quantity}`, 20, yPos);
+        doc.text(`₹${(item.price * item.quantity).toFixed(2)}`, 150, yPos);
+        yPos += 10;
+      });
+    }
+    
+    // Total
+    yPos += 10;
+    doc.setFontSize(14);
+    doc.text(`Total: ₹${order.total_amount.toFixed(2)}`, 20, yPos);
+    doc.text(`Payment: ${order.payment_status === 'completed' ? 'Paid' : 'Pending'}`, 20, yPos + 10);
+    
+    // Save the PDF
+    doc.save(`Order-${order.id.slice(-8).toUpperCase()}-Bill.pdf`);
+  };
+
+  const trackOrder = async () => {
+    if (!trackingOrderId.trim()) {
+      toast({
+        title: 'Order ID Required',
+        description: 'Please enter your order ID',
+        variant: 'destructive'
+      });
+      return;
+    }
+
+    try {
+      const { data, error } = await supabase
+        .from('orders')
+        .select(`
+          id,
+          items,
+          total_amount,
+          status,
+          payment_status,
+          customer_name,
+          created_at,
+          special_instructions,
+          cafes!inner(name)
+        `)
+        .ilike('id', `%${trackingOrderId.trim()}%`)
+        .single();
+
+      if (error) throw error;
+
+      setTrackedOrder(data);
+      toast({
+        title: 'Order Found!',
+        description: `Order status: ${data.status}`
+      });
+    } catch (error) {
+      console.error('Error tracking order:', error);
+      toast({
+        title: 'Order Not Found',
+        description: 'Please check your order ID and try again',
+        variant: 'destructive'
+      });
+      setTrackedOrder(null);
+    }
+  };
+
   const placeOrder = async () => {
     if (!customerName.trim() || cart.length === 0) {
       toast({
@@ -233,36 +321,8 @@ export default function PublicMenu() {
 
       // Check if customer provided email for account creation
       const customerEmail = customerPhone.includes('@') ? customerPhone : null;
-      let customerId = null;
 
-        if (customerEmail) {
-          try {
-            // Create customer account automatically
-            const password = Math.random().toString(36).slice(-8);
-            const { data: authData, error: signUpError } = await supabase.auth.signUp({
-              email: customerEmail.trim().toLowerCase(),
-              password,
-              options: {
-                data: {
-                  name: customerName.trim(),
-                  role: 'customer'
-                }
-              }
-            });
-
-            if (!signUpError && authData.user) {
-              customerId = authData.user.id;
-              toast({
-                title: 'Account Created!',
-                description: 'Check your email to sign in and track orders.',
-              });
-            }
-          } catch (error) {
-            console.log('Customer account creation failed, placing order without account');
-          }
-        }
-
-      const { error } = await supabase
+      const { data: orderData, error } = await supabase
         .from('orders')
         .insert({
           cafe_id: cafeId,
@@ -271,12 +331,19 @@ export default function PublicMenu() {
           total_amount: getTotalAmount(),
           customer_name: customerName.trim(),
           customer_phone: customerEmail ? null : (customerPhone.trim() || null),
-          customer_id: customerId,
+          special_instructions: orderNotes.trim() || null,
           status: 'received',
           payment_status: paymentStatus
-        });
+        })
+        .select()
+        .single();
 
       if (error) throw error;
+
+      // Generate and download bill
+      if (orderData) {
+        generateBill(orderData);
+      }
 
       // Clear cart and form
       setCart([]);
@@ -288,9 +355,9 @@ export default function PublicMenu() {
 
       toast({
         title: 'Order Placed Successfully!',
-        description: paymentStatus === 'completed' 
+        description: `Order ID: ${orderData?.id?.slice(-8)?.toUpperCase()} | ${paymentStatus === 'completed' 
           ? 'Payment confirmed. Your order has been sent to the kitchen.'
-          : 'Your order has been sent to the kitchen. Please wait for confirmation.'
+          : 'Your order has been sent to the kitchen. Please wait for confirmation.'}`
       });
     } catch (error) {
       console.error('Error placing order:', error);
@@ -372,12 +439,74 @@ export default function PublicMenu() {
               </div>
             </div>
             <div className="w-full sm:w-auto">
-              <Button asChild variant="secondary" size="lg" className="bg-white text-primary hover:bg-white/90 w-full sm:w-auto">
-                <a href="/customer-auth" className="flex items-center justify-center gap-2">
-                  <ShoppingCart className="h-5 w-5" />
-                  Track Orders
-                </a>
-              </Button>
+              <Dialog open={showTracking} onOpenChange={setShowTracking}>
+                <DialogTrigger asChild>
+                  <Button variant="secondary" size="lg" className="bg-white text-primary hover:bg-white/90 w-full sm:w-auto flex items-center justify-center gap-2">
+                    <Search className="h-5 w-5" />
+                    Track Order
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="max-w-md">
+                  <DialogHeader>
+                    <DialogTitle>Track Your Order</DialogTitle>
+                    <DialogDescription>
+                      Enter your order ID to check status
+                    </DialogDescription>
+                  </DialogHeader>
+                  <div className="space-y-4">
+                    <div>
+                      <Label htmlFor="order-id">Order ID</Label>
+                      <Input
+                        id="order-id"
+                        value={trackingOrderId}
+                        onChange={(e) => setTrackingOrderId(e.target.value)}
+                        placeholder="e.g. A1B2C3D4"
+                        className="mt-1"
+                      />
+                    </div>
+                    <Button onClick={trackOrder} className="w-full">
+                      Track Order
+                    </Button>
+                    
+                    {trackedOrder && (
+                      <div className="mt-4 p-4 bg-muted rounded-lg">
+                        <div className="flex justify-between items-start mb-3">
+                          <div>
+                            <p className="font-semibold">Order #{trackedOrder.id.slice(-8).toUpperCase()}</p>
+                            <p className="text-sm text-muted-foreground">{trackedOrder.cafes.name}</p>
+                          </div>
+                          <Badge variant={
+                            trackedOrder.status === 'served' ? 'default' :
+                            trackedOrder.status === 'ready' ? 'secondary' :
+                            trackedOrder.status === 'preparing' ? 'outline' : 'destructive'
+                          }>
+                            {trackedOrder.status}
+                          </Badge>
+                        </div>
+                        
+                        <div className="space-y-2 text-sm">
+                          <p><strong>Customer:</strong> {trackedOrder.customer_name}</p>
+                          <p><strong>Total:</strong> ₹{trackedOrder.total_amount}</p>
+                          <p><strong>Ordered:</strong> {new Date(trackedOrder.created_at).toLocaleString()}</p>
+                          {trackedOrder.special_instructions && (
+                            <p><strong>Instructions:</strong> {trackedOrder.special_instructions}</p>
+                          )}
+                        </div>
+                        
+                        <div className="mt-3">
+                          <p className="text-sm font-medium mb-1">Items:</p>
+                          {Array.isArray(trackedOrder.items) && trackedOrder.items.map((item: any, index: number) => (
+                            <div key={index} className="text-sm text-muted-foreground flex justify-between">
+                              <span>{item.name} x {item.quantity}</span>
+                              <span>₹{(item.price * item.quantity).toFixed(2)}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </DialogContent>
+              </Dialog>
             </div>
           </div>
         </div>

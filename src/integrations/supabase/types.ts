@@ -299,6 +299,7 @@ export type Database = {
           items: Json
           payment_id: string | null
           payment_status: Database["public"]["Enums"]["payment_status"]
+          special_instructions: string | null
           status: Database["public"]["Enums"]["order_status"]
           table_id: string | null
           total_amount: number
@@ -314,6 +315,7 @@ export type Database = {
           items: Json
           payment_id?: string | null
           payment_status?: Database["public"]["Enums"]["payment_status"]
+          special_instructions?: string | null
           status?: Database["public"]["Enums"]["order_status"]
           table_id?: string | null
           total_amount: number
@@ -329,6 +331,7 @@ export type Database = {
           items?: Json
           payment_id?: string | null
           payment_status?: Database["public"]["Enums"]["payment_status"]
+          special_instructions?: string | null
           status?: Database["public"]["Enums"]["order_status"]
           table_id?: string | null
           total_amount?: number
