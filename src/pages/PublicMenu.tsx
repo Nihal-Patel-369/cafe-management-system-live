@@ -312,6 +312,11 @@ export default function PublicMenu() {
     setPlacing(true);
 
     try {
+      // Validate required parameters
+      if (!cafeId || !tableId) {
+        throw new Error('Missing cafe or table information');
+      }
+
       const orderItems = cart.map(item => ({
         id: item.id,
         name: item.name,
@@ -338,7 +343,10 @@ export default function PublicMenu() {
         .select()
         .single();
 
-      if (error) throw error;
+      if (error) {
+        console.error('Supabase error:', error);
+        throw error;
+      }
 
       // Generate and download bill
       if (orderData) {
