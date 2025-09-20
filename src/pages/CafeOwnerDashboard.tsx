@@ -353,6 +353,14 @@ export default function CafeOwnerDashboard() {
                             )}
                           </div>
                         </div>
+
+                        {/* Special Instructions */}
+                        {order.special_instructions && (
+                          <div className="mb-3 p-3 bg-amber-50 rounded-lg border border-amber-200">
+                            <p className="text-sm font-semibold mb-1 text-amber-800">Special Instructions:</p>
+                            <p className="text-sm text-amber-700">{order.special_instructions}</p>
+                          </div>
+                        )}
                         
                         <div className="flex flex-wrap items-center gap-2">
                           <Badge variant="outline" className="text-xs">{order.status}</Badge>
