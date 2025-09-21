@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Minus, Plus, ShoppingCart, Search } from 'lucide-react';
+import { Minus, Plus, ShoppingCart, Search, ChevronUp, ChevronDown } from 'lucide-react';
 import jsPDF from 'jspdf';
 
 interface MenuItem {
@@ -63,6 +63,7 @@ export default function PublicMenu() {
   const [trackingOrderId, setTrackingOrderId] = useState('');
   const [trackedOrder, setTrackedOrder] = useState<any>(null);
   const [showTracking, setShowTracking] = useState(false);
+  const [checkoutMinimized, setCheckoutMinimized] = useState(false);
 
   const fetchData = async () => {
     if (!cafeId || !tableId) return;
@@ -641,29 +642,65 @@ export default function PublicMenu() {
 
       {/* Floating Cart Summary */}
       {cart.length > 0 && (
-        <div className="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-lg border-t border-border/50 p-4 shadow-2xl z-50">
-          <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div className="flex items-center gap-4 w-full sm:w-auto">
-              <div className="bg-primary text-primary-foreground rounded-full w-10 h-10 flex items-center justify-center font-bold flex-shrink-0">
-                {cart.reduce((total, item) => total + item.quantity, 0)}
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="font-bold text-base sm:text-lg truncate">
-                  ₹{getTotalAmount().toLocaleString()}
-                </p>
-                <p className="text-sm text-muted-foreground">
-                  {cart.length} item{cart.length > 1 ? 's' : ''} in cart
-                </p>
+        <div className="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-lg border-t border-border/50 shadow-2xl z-50 transition-transform duration-300">
+          {checkoutMinimized ? (
+            // Minimized view
+            <div className="p-3">
+              <div className="max-w-6xl mx-auto flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="bg-primary text-primary-foreground rounded-full w-8 h-8 flex items-center justify-center font-bold text-sm">
+                    {cart.reduce((total, item) => total + item.quantity, 0)}
+                  </div>
+                  <div>
+                    <p className="font-bold text-sm">₹{getTotalAmount().toLocaleString()}</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Dialog open={showCheckout} onOpenChange={setShowCheckout}>
+                    <DialogTrigger asChild>
+                      <Button size="sm" className="bg-primary hover:bg-primary/90">
+                        Checkout
+                      </Button>
+                    </DialogTrigger>
+                    {/* ... keep existing dialog content ... */}
+                  </Dialog>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => setCheckoutMinimized(false)}
+                    className="p-1"
+                  >
+                    <ChevronUp className="h-4 w-4" />
+                  </Button>
+                </div>
               </div>
             </div>
-            <Dialog open={showCheckout} onOpenChange={setShowCheckout}>
-              <DialogTrigger asChild>
-                <Button size="lg" className="bg-gradient-to-r from-primary to-primary/90 hover:from-primary/90 hover:to-primary text-primary-foreground shadow-lg w-full sm:w-auto">
-                  <ShoppingCart className="h-5 w-5 mr-2" />
-                  Checkout
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="mx-4 sm:mx-0 max-w-md max-h-[90vh] overflow-y-auto bg-white/95 backdrop-blur-lg">
+          ) : (
+            // Full view
+            <div className="p-4">
+              <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div className="flex items-center gap-4 w-full sm:w-auto">
+                  <div className="bg-primary text-primary-foreground rounded-full w-10 h-10 flex items-center justify-center font-bold flex-shrink-0">
+                    {cart.reduce((total, item) => total + item.quantity, 0)}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="font-bold text-base sm:text-lg truncate">
+                      ₹{getTotalAmount().toLocaleString()}
+                    </p>
+                    <p className="text-sm text-muted-foreground">
+                      {cart.length} item{cart.length > 1 ? 's' : ''} in cart
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Dialog open={showCheckout} onOpenChange={setShowCheckout}>
+                    <DialogTrigger asChild>
+                      <Button size="lg" className="bg-gradient-to-r from-primary to-primary/90 hover:from-primary/90 hover:to-primary text-primary-foreground shadow-lg">
+                        <ShoppingCart className="h-5 w-5 mr-2" />
+                        Checkout
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent className="mx-4 sm:mx-0 max-w-md max-h-[90vh] overflow-y-auto bg-white/95 backdrop-blur-lg">
                 <DialogHeader>
                   <DialogTitle className="text-2xl bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">
                     Complete Your Order
@@ -811,9 +848,20 @@ export default function PublicMenu() {
                     </Button>
                   </div>
                 </div>
-              </DialogContent>
-            </Dialog>
-          </div>
+                    </DialogContent>
+                  </Dialog>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => setCheckoutMinimized(true)}
+                    className="p-1"
+                  >
+                    <ChevronDown className="h-4 w-4" />
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>
