@@ -327,9 +327,12 @@ export default function PublicMenu() {
       // Check if customer provided email for account creation
       const customerEmail = customerPhone.includes('@') ? customerPhone : null;
 
-      const { data: orderData, error } = await supabase
+      const clientOrderId = crypto.randomUUID();
+
+      const { error } = await supabase
         .from('orders')
         .insert({
+          id: clientOrderId,
           cafe_id: cafeId,
           table_id: tableId,
           items: orderItems,
@@ -339,19 +342,23 @@ export default function PublicMenu() {
           special_instructions: orderNotes.trim() || null,
           status: 'received',
           payment_status: paymentStatus
-        })
-        .select()
-        .single();
+        });
 
       if (error) {
         console.error('Supabase error:', error);
         throw error;
       }
 
-      // Generate and download bill
-      if (orderData) {
-        generateBill(orderData);
-      }
+      // Generate and download bill using local data
+      const orderForBill = {
+        id: clientOrderId,
+        items: orderItems,
+        total_amount: getTotalAmount(),
+        payment_status: paymentStatus,
+        customer_name: customerName.trim(),
+        created_at: new Date().toISOString(),
+      };
+      generateBill(orderForBill);
 
       // Clear cart and form
       setCart([]);
@@ -363,15 +370,16 @@ export default function PublicMenu() {
 
       toast({
         title: 'Order Placed Successfully!',
-        description: `Order ID: ${orderData?.id?.slice(-8)?.toUpperCase()} | ${paymentStatus === 'completed' 
+        description: `Order ID: ${clientOrderId.slice(-8).toUpperCase()} | ${paymentStatus === 'completed' 
           ? 'Payment confirmed. Your order has been sent to the kitchen.'
           : 'Your order has been sent to the kitchen. Please wait for confirmation.'}`
       });
     } catch (error) {
       console.error('Error placing order:', error);
+      const message = (error as any)?.message || 'Failed to place order. Please try again.';
       toast({
-        title: 'Error',
-        description: 'Failed to place order. Please try again.',
+        title: 'Failed to place order',
+        description: message,
         variant: 'destructive'
       });
     } finally {
