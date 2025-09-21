@@ -530,7 +530,7 @@ export default function PublicMenu() {
 
       <div className="max-w-6xl mx-auto px-4 py-6 sm:py-8">
         {/* Menu Section */}
-        <div className="mb-8">
+        <div className="mb-8 pb-32">
           <div className="text-center mb-6 sm:mb-8">
             <h2 className="text-2xl sm:text-3xl font-bold bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent mb-2">
               Our Menu
