@@ -35,15 +35,20 @@ export default function CafeManagement() {
 
   const fetchCafes = async () => {
     try {
+      // Fetch cafes data
       const { data: cafesData, error: cafesError } = await supabase
         .from('cafes')
-        .select(`
-          *,
-          profiles!owner_id(email)
-        `)
+        .select('*')
         .order('created_at', { ascending: false });
 
       if (cafesError) throw cafesError;
+
+      // Fetch profiles data to get owner emails
+      const { data: profilesData, error: profilesError } = await supabase
+        .from('profiles')
+        .select('user_id, email');
+
+      if (profilesError) throw profilesError;
 
       // Fetch orders data for each cafe
       const { data: ordersData, error: ordersError } = await supabase
@@ -53,6 +58,8 @@ export default function CafeManagement() {
       if (ordersError) throw ordersError;
 
       const formattedCafes = cafesData?.map(cafe => {
+        // Find owner email by matching owner_id with user_id in profiles
+        const ownerProfile = profilesData?.find(profile => profile.user_id === cafe.owner_id);
         const cafeOrders = ordersData?.filter(order => order.cafe_id === cafe.id) || [];
         const totalOrders = cafeOrders.length;
         const totalRevenue = cafeOrders
@@ -61,7 +68,7 @@ export default function CafeManagement() {
 
         return {
           ...cafe,
-          owner_email: (cafe.profiles as any)?.email || 'Unknown',
+          owner_email: ownerProfile?.email || 'Unknown',
           total_orders: totalOrders,
           total_revenue: totalRevenue
         };
