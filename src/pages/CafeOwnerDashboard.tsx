@@ -22,6 +22,7 @@ import MenuSettings from '@/components/menu/MenuSettings';
 import TableManagement from '@/components/table/TableManagement';
 import AdvertisementRequests from '@/components/cafe/AdvertisementRequests';
 import SpecificAdMessages from '@/components/cafe/SpecificAdMessages';
+import OrderReports from '@/components/reports/OrderReports';
 
 interface Cafe {
   id: string;
@@ -289,11 +290,12 @@ export default function CafeOwnerDashboard() {
         </div>
 
         <Tabs defaultValue={defaultTab} className="space-y-4">
-          <TabsList className="grid w-full grid-cols-3 sm:grid-cols-6 h-auto">
+          <TabsList className="grid w-full grid-cols-3 sm:grid-cols-7 h-auto">
             <TabsTrigger value="orders" className="text-xs sm:text-sm py-2">Orders</TabsTrigger>
             <TabsTrigger value="menu" className="text-xs sm:text-sm py-2">Menu</TabsTrigger>
             <TabsTrigger value="menu-settings" className="text-xs sm:text-sm py-2">Menu Settings</TabsTrigger>
             <TabsTrigger value="tables" className="text-xs sm:text-sm py-2">Tables</TabsTrigger>
+            <TabsTrigger value="reports" className="text-xs sm:text-sm py-2">Reports</TabsTrigger>
             <TabsTrigger value="advertisements" className="text-xs sm:text-sm py-2">Ads</TabsTrigger>
             <TabsTrigger value="settings" className="text-xs sm:text-sm py-2">Settings</TabsTrigger>
           </TabsList>
@@ -446,6 +448,10 @@ export default function CafeOwnerDashboard() {
               <AdvertisementRequests />
               <SpecificAdMessages />
             </div>
+          </TabsContent>
+          
+          <TabsContent value="reports">
+            <OrderReports />
           </TabsContent>
           
           <TabsContent value="settings">
