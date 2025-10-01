@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import { Search, Eye, Settings, Store } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 
@@ -24,6 +25,7 @@ interface Cafe {
   owner_email?: string;
   total_orders?: number;
   total_revenue?: number;
+  otp_enabled?: boolean;
 }
 
 export default function CafeManagement() {
@@ -145,6 +147,35 @@ export default function CafeManagement() {
     }
   };
 
+  const toggleOtpEnabled = async (cafeId: string, currentValue: boolean) => {
+    try {
+      const { error } = await supabase
+        .from('cafes')
+        .update({ otp_enabled: !currentValue })
+        .eq('id', cafeId);
+
+      if (error) throw error;
+
+      setCafes(cafes.map(cafe => 
+        cafe.id === cafeId 
+          ? { ...cafe, otp_enabled: !currentValue }
+          : cafe
+      ));
+
+      toast({
+        title: 'Success',
+        description: `OTP verification ${!currentValue ? 'enabled' : 'disabled'} successfully`
+      });
+    } catch (error) {
+      console.error('Error toggling OTP:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to update OTP setting',
+        variant: 'destructive'
+      });
+    }
+  };
+
   const filteredCafes = cafes.filter(cafe => {
     const matchesSearch = cafe.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          cafe.address.toLowerCase().includes(searchTerm.toLowerCase());
@@ -245,6 +276,7 @@ export default function CafeManagement() {
                   <TableHead>Owner</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Plan</TableHead>
+                  <TableHead>OTP</TableHead>
                   <TableHead>Orders</TableHead>
                   <TableHead>Revenue</TableHead>
                   <TableHead>Actions</TableHead>
@@ -278,6 +310,12 @@ export default function CafeManagement() {
                           <SelectItem value="premium">Premium</SelectItem>
                         </SelectContent>
                       </Select>
+                    </TableCell>
+                    <TableCell>
+                      <Switch
+                        checked={cafe.otp_enabled || false}
+                        onCheckedChange={() => toggleOtpEnabled(cafe.id, cafe.otp_enabled || false)}
+                      />
                     </TableCell>
                     <TableCell>{cafe.total_orders || 0}</TableCell>
                     <TableCell>₹{(cafe.total_revenue || 0).toFixed(2)}</TableCell>
@@ -347,7 +385,7 @@ export default function CafeManagement() {
                 ))}
                 {filteredCafes.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
+                    <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
                       {searchTerm || statusFilter !== 'all' ? 'No cafes match your filters' : 'No cafes registered yet'}
                     </TableCell>
                   </TableRow>

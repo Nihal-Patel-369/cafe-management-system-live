@@ -154,6 +154,7 @@ export type Database = {
           is_active: boolean | null
           logo: string | null
           name: string
+          otp_enabled: boolean | null
           owner_id: string | null
           razorpay_key: string | null
           razorpay_secret: string | null
@@ -170,6 +171,7 @@ export type Database = {
           is_active?: boolean | null
           logo?: string | null
           name: string
+          otp_enabled?: boolean | null
           owner_id?: string | null
           razorpay_key?: string | null
           razorpay_secret?: string | null
@@ -186,6 +188,7 @@ export type Database = {
           is_active?: boolean | null
           logo?: string | null
           name?: string
+          otp_enabled?: boolean | null
           owner_id?: string | null
           razorpay_key?: string | null
           razorpay_secret?: string | null

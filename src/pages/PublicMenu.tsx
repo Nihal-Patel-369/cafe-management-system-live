@@ -12,6 +12,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Minus, Plus, ShoppingCart, Search, ChevronUp, ChevronDown } from 'lucide-react';
 import jsPDF from 'jspdf';
+import OtpVerificationDialog from '@/components/order/OtpVerificationDialog';
 
 interface MenuItem {
   id: string;
@@ -33,6 +34,7 @@ interface Cafe {
   logo?: string;
   require_online_payment: boolean;
   allow_payment_choice: boolean;
+  otp_enabled?: boolean;
 }
 
 interface Table {
@@ -64,6 +66,8 @@ export default function PublicMenu() {
   const [trackedOrder, setTrackedOrder] = useState<any>(null);
   const [showTracking, setShowTracking] = useState(false);
   const [checkoutMinimized, setCheckoutMinimized] = useState(false);
+  const [showOtpDialog, setShowOtpDialog] = useState(false);
+  const [pendingOrderId, setPendingOrderId] = useState('');
 
   const fetchData = async () => {
     if (!cafeId || !tableId) return;
@@ -72,7 +76,7 @@ export default function PublicMenu() {
       // Fetch cafe details
       const { data: cafeData, error: cafeError } = await supabase
         .from('cafes')
-        .select('id, name, address, logo, require_online_payment, allow_payment_choice')
+        .select('id, name, address, logo, require_online_payment, allow_payment_choice, otp_enabled')
         .eq('id', cafeId)
         .single();
 
@@ -267,6 +271,16 @@ export default function PublicMenu() {
       return;
     }
 
+    // Validate phone number if OTP is enabled
+    if (cafe?.otp_enabled && !customerPhone.trim()) {
+      toast({
+        title: 'Phone Number Required',
+        description: 'Phone number is required for order verification',
+        variant: 'destructive'
+      });
+      return;
+    }
+
     // Check if email is provided for customer account creation
     const customerEmail = customerPhone.includes('@') ? customerPhone : null;
 
@@ -350,6 +364,18 @@ export default function PublicMenu() {
         throw error;
       }
 
+      // If OTP is enabled, show OTP dialog instead of completing order
+      if (cafe?.otp_enabled) {
+        setPendingOrderId(clientOrderId);
+        setShowOtpDialog(true);
+        setPlacing(false);
+        toast({
+          title: 'Verify Your Order',
+          description: 'Please enter the verification code sent to your phone'
+        });
+        return;
+      }
+
       // Generate and download bill using local data
       const orderForBill = {
         id: clientOrderId,
@@ -386,6 +412,60 @@ export default function PublicMenu() {
     } finally {
       setPlacing(false);
     }
+  };
+
+  const handleOtpVerified = () => {
+    setShowOtpDialog(false);
+    
+    // Generate bill after verification
+    const orderForBill = {
+      id: pendingOrderId,
+      items: cart.map(item => ({
+        id: item.id,
+        name: item.name,
+        price: item.price,
+        quantity: item.quantity
+      })),
+      total_amount: getTotalAmount(),
+      payment_status: paymentMethod === 'online' ? 'completed' : 'pending',
+      customer_name: customerName.trim(),
+      created_at: new Date().toISOString(),
+    };
+    generateBill(orderForBill);
+
+    // Clear cart and form
+    setCart([]);
+    setCustomerName('');
+    setCustomerPhone('');
+    setOrderNotes('');
+    setPaymentMethod(cafe?.require_online_payment ? 'online' : 'cash');
+    setShowCheckout(false);
+    setPendingOrderId('');
+
+    toast({
+      title: 'Order Confirmed!',
+      description: `Your order has been sent to the kitchen.`
+    });
+  };
+
+  const handleOtpCancelled = async () => {
+    setShowOtpDialog(false);
+    
+    // Delete the pending order
+    if (pendingOrderId) {
+      await supabase
+        .from('orders')
+        .delete()
+        .eq('id', pendingOrderId);
+    }
+    
+    setPendingOrderId('');
+    setPlacing(false);
+    
+    toast({
+      title: 'Order Cancelled',
+      description: 'Your order has been cancelled'
+    });
   };
 
   useEffect(() => {
@@ -863,6 +943,17 @@ export default function PublicMenu() {
             </div>
           )}
         </div>
+      )}
+
+      {/* OTP Verification Dialog */}
+      {showOtpDialog && (
+        <OtpVerificationDialog
+          open={showOtpDialog}
+          orderId={pendingOrderId}
+          customerPhone={customerPhone}
+          onVerified={handleOtpVerified}
+          onCancel={handleOtpCancelled}
+        />
       )}
     </div>
   );
