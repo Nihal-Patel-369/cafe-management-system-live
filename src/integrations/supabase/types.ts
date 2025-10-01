@@ -296,7 +296,12 @@ export type Database = {
           customer_name: string | null
           customer_phone: string | null
           id: string
+          is_otp_verified: boolean | null
           items: Json
+          otp_attempts: number | null
+          otp_code: string | null
+          otp_sent_at: string | null
+          otp_verified_at: string | null
           payment_id: string | null
           payment_status: Database["public"]["Enums"]["payment_status"]
           special_instructions: string | null
@@ -312,7 +317,12 @@ export type Database = {
           customer_name?: string | null
           customer_phone?: string | null
           id?: string
+          is_otp_verified?: boolean | null
           items: Json
+          otp_attempts?: number | null
+          otp_code?: string | null
+          otp_sent_at?: string | null
+          otp_verified_at?: string | null
           payment_id?: string | null
           payment_status?: Database["public"]["Enums"]["payment_status"]
           special_instructions?: string | null
@@ -328,7 +338,12 @@ export type Database = {
           customer_name?: string | null
           customer_phone?: string | null
           id?: string
+          is_otp_verified?: boolean | null
           items?: Json
+          otp_attempts?: number | null
+          otp_code?: string | null
+          otp_sent_at?: string | null
+          otp_verified_at?: string | null
           payment_id?: string | null
           payment_status?: Database["public"]["Enums"]["payment_status"]
           special_instructions?: string | null
