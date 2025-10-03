@@ -76,10 +76,9 @@ export default function TableHistoryDialog({ tableId, tableLabel }: TableHistory
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button size="sm" variant="outline" className="text-xs">
-          <History className="h-3 w-3 mr-1" />
-          <span className="hidden sm:inline">History</span>
-          <span className="sm:hidden">Hist</span>
+        <Button size="sm" variant="outline" className="w-full">
+          <History className="h-4 w-4 mr-1.5" />
+          History
         </Button>
       </DialogTrigger>
       <DialogContent className="max-w-2xl max-h-[80vh]">

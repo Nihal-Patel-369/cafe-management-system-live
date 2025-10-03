@@ -285,34 +285,31 @@ export default function TableManagement() {
                         alt={`QR Code for ${table.label}`}
                         className="w-24 h-24 sm:w-32 sm:h-32 mx-auto border rounded"
                       />
-                      <div className="flex flex-col sm:flex-row gap-1 sm:gap-2 mt-2">
+                      <div className="grid grid-cols-2 gap-2 mt-3">
                         <Button 
                           size="sm" 
                           variant="outline"
-                          className="text-xs"
+                          className="w-full"
                           onClick={() => downloadQRCode(table.qr_url!, table.label)}
                         >
-                          <Download className="h-3 w-3 mr-1" />
-                          <span className="hidden sm:inline">Download</span>
-                          <span className="sm:hidden">DL</span>
+                          <Download className="h-4 w-4 mr-1.5" />
+                          Download
                         </Button>
                         <Button 
                           size="sm" 
                           variant="outline"
-                          className="text-xs"
+                          className="w-full"
                           onClick={() => generateQRCode(table.id, table.label)}
                         >
-                          <RefreshCw className="h-3 w-3 mr-1" />
-                          <span className="hidden sm:inline">Regenerate</span>
-                          <span className="sm:hidden">Regen</span>
+                          <RefreshCw className="h-4 w-4 mr-1.5" />
+                          Regen
                         </Button>
                         <TableHistoryDialog tableId={table.id} tableLabel={table.label} />
                         <Dialog>
                           <DialogTrigger asChild>
-                            <Button size="sm" variant="outline" className="text-xs">
-                              <Eye className="h-3 w-3 mr-1" />
-                              <span className="hidden sm:inline">Preview</span>
-                              <span className="sm:hidden">View</span>
+                            <Button size="sm" variant="outline" className="w-full">
+                              <Eye className="h-4 w-4 mr-1.5" />
+                              Preview
                             </Button>
                           </DialogTrigger>
                           <DialogContent className="max-w-md">
