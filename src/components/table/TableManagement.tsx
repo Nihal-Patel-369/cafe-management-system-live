@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Switch } from '@/components/ui/switch';
 import QRCode from 'qrcode';
 import { Download, Plus, Eye, Trash2, RefreshCw } from 'lucide-react';
+import TableHistoryDialog from './TableHistoryDialog';
 
 interface Table {
   id: string;
@@ -305,6 +306,7 @@ export default function TableManagement() {
                           <span className="hidden sm:inline">Regenerate</span>
                           <span className="sm:hidden">Regen</span>
                         </Button>
+                        <TableHistoryDialog tableId={table.id} tableLabel={table.label} />
                         <Dialog>
                           <DialogTrigger asChild>
                             <Button size="sm" variant="outline" className="text-xs">
