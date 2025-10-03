@@ -35,6 +35,8 @@ interface Cafe {
   require_online_payment: boolean;
   allow_payment_choice: boolean;
   otp_enabled?: boolean;
+  razorpay_key?: string;
+  razorpay_secret?: string;
 }
 
 interface Table {
@@ -68,6 +70,7 @@ export default function PublicMenu() {
   const [checkoutMinimized, setCheckoutMinimized] = useState(false);
   const [showOtpDialog, setShowOtpDialog] = useState(false);
   const [pendingOrderId, setPendingOrderId] = useState('');
+  const [razorpayLoaded, setRazorpayLoaded] = useState(false);
 
   const fetchData = async () => {
     if (!cafeId || !tableId) return;
@@ -76,7 +79,7 @@ export default function PublicMenu() {
       // Fetch cafe details
       const { data: cafeData, error: cafeError } = await supabase
         .from('cafes')
-        .select('id, name, address, logo, require_online_payment, allow_payment_choice, otp_enabled')
+        .select('id, name, address, logo, require_online_payment, allow_payment_choice, otp_enabled, razorpay_key')
         .eq('id', cafeId)
         .single();
 
@@ -261,6 +264,81 @@ export default function PublicMenu() {
     }
   };
 
+  const initiateRazorpayPayment = async () => {
+    if (!razorpayLoaded) {
+      toast({
+        title: 'Payment Gateway Loading',
+        description: 'Please wait a moment and try again',
+        variant: 'destructive'
+      });
+      return;
+    }
+
+    if (!cafe?.razorpay_key) {
+      toast({
+        title: 'Payment Not Available',
+        description: 'Online payment is not configured for this cafe',
+        variant: 'destructive'
+      });
+      return;
+    }
+
+    const amount = getTotalAmount();
+    
+    const options = {
+      key: cafe.razorpay_key,
+      amount: Math.round(amount * 100), // Amount in paise
+      currency: 'INR',
+      name: cafe.name,
+      description: `Order at ${table?.label}`,
+      image: cafe.logo,
+      handler: async function (response: any) {
+        console.log('Payment successful:', response);
+        // Payment successful - now create order
+        await handlePaymentSuccess(response.razorpay_payment_id);
+      },
+      prefill: {
+        name: customerName,
+        contact: customerPhone
+      },
+      theme: {
+        color: '#3399cc'
+      },
+      modal: {
+        ondismiss: function() {
+          setPlacing(false);
+          toast({
+            title: 'Payment Cancelled',
+            description: 'Your order was not placed',
+            variant: 'destructive'
+          });
+        }
+      }
+    };
+
+    try {
+      const razorpay = new (window as any).Razorpay(options);
+      razorpay.on('payment.failed', function (response: any) {
+        console.error('Payment failed:', response.error);
+        setPlacing(false);
+        toast({
+          title: 'Payment Failed',
+          description: response.error.description || 'Please try again',
+          variant: 'destructive'
+        });
+      });
+      razorpay.open();
+    } catch (error) {
+      console.error('Razorpay error:', error);
+      setPlacing(false);
+      toast({
+        title: 'Payment Error',
+        description: 'Failed to open payment gateway',
+        variant: 'destructive'
+      });
+    }
+  };
+
   const placeOrder = async () => {
     if (!customerName.trim() || cart.length === 0) {
       toast({
@@ -281,49 +359,30 @@ export default function PublicMenu() {
       return;
     }
 
-    // Check if email is provided for customer account creation
-    const customerEmail = customerPhone.includes('@') ? customerPhone : null;
-
     // If online payment is required, process payment first
     if (cafe?.require_online_payment) {
       setPlacing(true);
-      toast({
-        title: 'Processing Payment',
-        description: 'Redirecting to payment gateway...'
-      });
-      
-      // Simulate payment processing (in real app, this would redirect to Razorpay)
-      setTimeout(() => {
-        handlePaymentSuccess();
-      }, 2000);
+      await initiateRazorpayPayment();
       return;
     }
 
     // If payment choice is available and user chose online payment
     if (cafe?.allow_payment_choice && paymentMethod === 'online') {
       setPlacing(true);
-      toast({
-        title: 'Processing Payment',
-        description: 'Redirecting to payment gateway...'
-      });
-      
-      // Simulate payment processing (in real app, this would redirect to Razorpay)
-      setTimeout(() => {
-        handlePaymentSuccess();
-      }, 2000);
+      await initiateRazorpayPayment();
       return;
     }
 
     // Place order directly for cash payment
-    await createOrder('pending');
+    await createOrder('pending', null);
   };
 
-  const handlePaymentSuccess = async () => {
-    // This would be called after successful online payment
-    await createOrder('completed');
+  const handlePaymentSuccess = async (paymentId?: string) => {
+    // This is called after successful online payment
+    await createOrder('completed', paymentId);
   };
 
-  const createOrder = async (paymentStatus: 'pending' | 'completed') => {
+  const createOrder = async (paymentStatus: 'pending' | 'completed', paymentId: string | null) => {
     setPlacing(true);
 
     try {
@@ -356,7 +415,8 @@ export default function PublicMenu() {
           customer_phone: customerEmail ? null : (customerPhone.trim() || null),
           special_instructions: orderNotes.trim() || null,
           status: 'received',
-          payment_status: paymentStatus
+          payment_status: paymentStatus,
+          payment_id: paymentId
         });
 
       if (error) {
@@ -470,6 +530,17 @@ export default function PublicMenu() {
 
   useEffect(() => {
     fetchData();
+    
+    // Load Razorpay script
+    const script = document.createElement('script');
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    script.async = true;
+    script.onload = () => setRazorpayLoaded(true);
+    document.body.appendChild(script);
+    
+    return () => {
+      document.body.removeChild(script);
+    };
   }, [cafeId, tableId]);
 
   if (loading) {
