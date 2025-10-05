@@ -1,10 +1,55 @@
 import { Navigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAuth } from '@/hooks/useAuth';
+import { Download, Smartphone } from 'lucide-react';
+import { toast } from '@/hooks/use-toast';
 
 const Index = () => {
   const { user, loading } = useAuth();
+  const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
+  const [showInstallButton, setShowInstallButton] = useState(false);
+
+  useEffect(() => {
+    const handler = (e: Event) => {
+      e.preventDefault();
+      setDeferredPrompt(e);
+      setShowInstallButton(true);
+    };
+
+    window.addEventListener('beforeinstallprompt', handler);
+
+    // Check if app is already installed
+    if (window.matchMedia('(display-mode: standalone)').matches) {
+      setShowInstallButton(false);
+    }
+
+    return () => window.removeEventListener('beforeinstallprompt', handler);
+  }, []);
+
+  const handleInstallClick = async () => {
+    if (!deferredPrompt) {
+      toast({
+        title: 'Install App',
+        description: 'On iOS: Tap Share button → Add to Home Screen. On Android: Use browser menu → Install App',
+      });
+      return;
+    }
+
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    
+    if (outcome === 'accepted') {
+      toast({
+        title: 'Success!',
+        description: 'App installed successfully',
+      });
+    }
+    
+    setDeferredPrompt(null);
+    setShowInstallButton(false);
+  };
 
   if (loading) {
     return (
@@ -29,13 +74,36 @@ const Index = () => {
           <p className="text-xl text-muted-foreground mb-8">
             Multi-tenant SaaS platform for modern cafe management
           </p>
-          <div className="flex gap-4 justify-center">
+          
+          {showInstallButton && (
+            <div className="mb-8 p-6 bg-primary/5 border border-primary/20 rounded-lg max-w-2xl mx-auto">
+              <div className="flex items-center justify-center gap-3 mb-3">
+                <Smartphone className="h-8 w-8 text-primary" />
+                <h3 className="text-xl font-semibold">Install Mobile App</h3>
+              </div>
+              <p className="text-muted-foreground mb-4">
+                Get the best experience! Install our app on your phone for offline access and faster performance.
+              </p>
+              <Button size="lg" onClick={handleInstallClick} className="gap-2">
+                <Download className="h-5 w-5" />
+                Download App
+              </Button>
+            </div>
+          )}
+
+          <div className="flex gap-4 justify-center flex-wrap">
             <Button asChild size="lg">
               <a href="/auth">Get Started</a>
             </Button>
             <Button asChild variant="outline" size="lg">
               <a href="/customer-auth">Track Your Orders</a>
             </Button>
+            {!showInstallButton && (
+              <Button variant="secondary" size="lg" onClick={handleInstallClick} className="gap-2">
+                <Download className="h-5 w-5" />
+                Install App
+              </Button>
+            )}
           </div>
         </div>
 
