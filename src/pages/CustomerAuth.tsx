@@ -11,7 +11,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { ArrowLeft } from 'lucide-react';
 
 export default function CustomerAuth() {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const [loading, setLoading] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -19,8 +19,8 @@ export default function CustomerAuth() {
   const [resetEmail, setResetEmail] = useState('');
   const [showReset, setShowReset] = useState(false);
 
-  if (user) {
-    return <Navigate to="/" replace />;
+  if (user && profile?.role === 'customer') {
+    return <Navigate to="/customer-orders" replace />;
   }
 
   const handleSignIn = async (e: React.FormEvent) => {

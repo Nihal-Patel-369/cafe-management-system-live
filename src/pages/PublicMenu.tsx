@@ -35,6 +35,7 @@ interface Cafe {
   require_online_payment: boolean;
   allow_payment_choice: boolean;
   otp_enabled?: boolean;
+  generate_bill_on_order?: boolean;
   razorpay_key?: string;
   razorpay_secret?: string;
 }
@@ -71,6 +72,7 @@ export default function PublicMenu() {
   const [showOtpDialog, setShowOtpDialog] = useState(false);
   const [pendingOrderId, setPendingOrderId] = useState('');
   const [razorpayLoaded, setRazorpayLoaded] = useState(false);
+  const [user, setUser] = useState<any>(null);
 
   const fetchData = async () => {
     if (!cafeId || !tableId) return;
@@ -79,7 +81,7 @@ export default function PublicMenu() {
       // Fetch cafe details
       const { data: cafeData, error: cafeError } = await supabase
         .from('cafes')
-        .select('id, name, address, logo, require_online_payment, allow_payment_choice, otp_enabled, razorpay_key')
+        .select('id, name, address, logo, require_online_payment, allow_payment_choice, otp_enabled, generate_bill_on_order, razorpay_key')
         .eq('id', cafeId)
         .single();
 
@@ -416,6 +418,7 @@ export default function PublicMenu() {
           id: clientOrderId,
           cafe_id: cafeId,
           table_id: tableId,
+          customer_id: user?.id || null,
           assigned_chef_id: tableData?.assigned_chef_id || null,
           items: orderItems,
           total_amount: getTotalAmount(),
@@ -444,16 +447,18 @@ export default function PublicMenu() {
         return;
       }
 
-      // Generate and download bill using local data
-      const orderForBill = {
-        id: clientOrderId,
-        items: orderItems,
-        total_amount: getTotalAmount(),
-        payment_status: paymentStatus,
-        customer_name: customerName.trim(),
-        created_at: new Date().toISOString(),
-      };
-      generateBill(orderForBill);
+      // Generate and download bill if cafe setting allows it
+      if (cafe?.generate_bill_on_order !== false) {
+        const orderForBill = {
+          id: clientOrderId,
+          items: orderItems,
+          total_amount: getTotalAmount(),
+          payment_status: paymentStatus,
+          customer_name: customerName.trim(),
+          created_at: new Date().toISOString(),
+        };
+        generateBill(orderForBill);
+      }
 
       // Clear cart and form
       setCart([]);
@@ -485,21 +490,23 @@ export default function PublicMenu() {
   const handleOtpVerified = () => {
     setShowOtpDialog(false);
     
-    // Generate bill after verification
-    const orderForBill = {
-      id: pendingOrderId,
-      items: cart.map(item => ({
-        id: item.id,
-        name: item.name,
-        price: item.price,
-        quantity: item.quantity
-      })),
-      total_amount: getTotalAmount(),
-      payment_status: paymentMethod === 'online' ? 'completed' : 'pending',
-      customer_name: customerName.trim(),
-      created_at: new Date().toISOString(),
-    };
-    generateBill(orderForBill);
+    // Generate bill after verification if cafe setting allows it
+    if (cafe?.generate_bill_on_order !== false) {
+      const orderForBill = {
+        id: pendingOrderId,
+        items: cart.map(item => ({
+          id: item.id,
+          name: item.name,
+          price: item.price,
+          quantity: item.quantity
+        })),
+        total_amount: getTotalAmount(),
+        payment_status: paymentMethod === 'online' ? 'completed' : 'pending',
+        customer_name: customerName.trim(),
+        created_at: new Date().toISOString(),
+      };
+      generateBill(orderForBill);
+    }
 
     // Clear cart and form
     setCart([]);
@@ -546,8 +553,26 @@ export default function PublicMenu() {
     script.onload = () => setRazorpayLoaded(true);
     document.body.appendChild(script);
     
+    // Check for current user session
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setUser(session?.user || null);
+      if (session?.user) {
+        setCustomerName(session.user.user_metadata?.name || '');
+      }
+    });
+    
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      (event, session) => {
+        setUser(session?.user || null);
+        if (session?.user) {
+          setCustomerName(session.user.user_metadata?.name || '');
+        }
+      }
+    );
+    
     return () => {
       document.body.removeChild(script);
+      subscription.unsubscribe();
     };
   }, [cafeId, tableId]);
 
@@ -901,6 +926,22 @@ export default function PublicMenu() {
                   <Card className="border-primary/20">
                     <CardHeader className="pb-3">
                       <CardTitle className="text-lg">Your Details</CardTitle>
+                      {!user && (
+                        <p className="text-sm text-muted-foreground">
+                          Want to track your order? <Button 
+                            variant="link" 
+                            className="h-auto p-0 text-primary font-medium"
+                            onClick={() => window.location.href = '/customer-auth'}
+                          >
+                            Sign in or create account
+                          </Button>
+                        </p>
+                      )}
+                      {user && (
+                        <p className="text-sm text-green-600 flex items-center gap-1">
+                          ✓ Signed in - Your order will be saved to your history
+                        </p>
+                      )}
                     </CardHeader>
                     <CardContent className="space-y-4">
                       <div className="space-y-2">
@@ -911,21 +952,23 @@ export default function PublicMenu() {
                           onChange={(e) => setCustomerName(e.target.value)}
                           placeholder="Your name"
                           className="border-primary/30 focus:border-primary"
+                          disabled={!!user}
                         />
                       </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="customer-phone" className="text-sm font-medium">Phone or Email (Optional)</Label>
-                        <Input
-                          id="customer-phone"
-                          value={customerPhone}
-                          onChange={(e) => setCustomerPhone(e.target.value)}
-                          placeholder="Your phone number or email"
-                          className="border-primary/30 focus:border-primary"
-                        />
-                        <p className="text-xs text-muted-foreground">
-                          💡 Provide email to create account and track orders
-                        </p>
-                      </div>
+                      {!user && (
+                        <>
+                          <div className="space-y-2">
+                            <Label htmlFor="customer-phone" className="text-sm font-medium">Phone or Email (Optional)</Label>
+                            <Input
+                              id="customer-phone"
+                              value={customerPhone}
+                              onChange={(e) => setCustomerPhone(e.target.value)}
+                              placeholder="Your phone number or email"
+                              className="border-primary/30 focus:border-primary"
+                            />
+                          </div>
+                        </>
+                      )}
                       <div className="space-y-2">
                         <Label htmlFor="order-notes" className="text-sm font-medium">Special Instructions (Optional)</Label>
                         <Textarea

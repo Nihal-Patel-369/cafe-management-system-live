@@ -8,6 +8,7 @@ import { ProtectedRoute } from "@/components/ProtectedRoute";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import CustomerAuth from "./pages/CustomerAuth";
+import CustomerOrderHistory from "./pages/CustomerOrderHistory";
 import Dashboard from "./pages/Dashboard";
 import SuperAdminDashboard from "./pages/SuperAdminDashboard";
 import CafeOwnerDashboard from "./pages/CafeOwnerDashboard";
@@ -30,6 +31,11 @@ const App = () => (
             <Route path="/" element={<Index />} />
             <Route path="/auth" element={<Auth />} />
             <Route path="/customer-auth" element={<CustomerAuth />} />
+            <Route path="/customer-orders" element={
+              <ProtectedRoute requiredRole="customer">
+                <CustomerOrderHistory />
+              </ProtectedRoute>
+            } />
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/menu/:cafeId/:tableId" element={<PublicMenu />} />
             <Route path="/advertisement" element={<AdvertisementPlatform />} />

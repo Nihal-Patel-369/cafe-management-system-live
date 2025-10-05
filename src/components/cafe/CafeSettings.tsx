@@ -17,6 +17,7 @@ interface CafeSettings {
   allow_payment_choice: boolean;
   show_revenue_publicly: boolean;
   multi_chef_mode: boolean;
+  generate_bill_on_order: boolean;
   razorpay_key?: string;
   razorpay_secret?: string;
 }
@@ -30,6 +31,7 @@ export default function CafeSettings() {
     allow_payment_choice: true,
     show_revenue_publicly: false,
     multi_chef_mode: false,
+    generate_bill_on_order: true,
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -44,7 +46,7 @@ export default function CafeSettings() {
     try {
       const { data, error } = await supabase
         .from('cafes')
-        .select('name, address, logo, require_online_payment, allow_payment_choice, show_revenue_publicly, multi_chef_mode, razorpay_key, razorpay_secret')
+        .select('name, address, logo, require_online_payment, allow_payment_choice, show_revenue_publicly, multi_chef_mode, generate_bill_on_order, razorpay_key, razorpay_secret')
         .eq('id', profile.cafe_id)
         .single();
 
@@ -58,6 +60,7 @@ export default function CafeSettings() {
         allow_payment_choice: data.allow_payment_choice !== false, // Default to true
         show_revenue_publicly: data.show_revenue_publicly || false,
         multi_chef_mode: data.multi_chef_mode || false,
+        generate_bill_on_order: data.generate_bill_on_order !== false, // Default to true
         razorpay_key: data.razorpay_key || '',
         razorpay_secret: data.razorpay_secret || '',
       });
@@ -88,6 +91,7 @@ export default function CafeSettings() {
           allow_payment_choice: settings.allow_payment_choice,
           show_revenue_publicly: settings.show_revenue_publicly,
           multi_chef_mode: settings.multi_chef_mode,
+          generate_bill_on_order: settings.generate_bill_on_order,
           razorpay_key: settings.razorpay_key,
           razorpay_secret: settings.razorpay_secret,
         })
@@ -209,6 +213,33 @@ export default function CafeSettings() {
               checked={settings.show_revenue_publicly}
               onCheckedChange={(checked) => 
                 setSettings(prev => ({ ...prev, show_revenue_publicly: checked }))
+              }
+            />
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Order Settings */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Order Settings</CardTitle>
+          <CardDescription>
+            Configure order and billing preferences
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <div className="flex items-center justify-between space-x-2">
+            <div className="space-y-1">
+              <Label htmlFor="generate-bill">Generate Bill on Order</Label>
+              <p className="text-sm text-muted-foreground">
+                Automatically generate and download bill on customer's phone when order is placed
+              </p>
+            </div>
+            <Switch
+              id="generate-bill"
+              checked={settings.generate_bill_on_order}
+              onCheckedChange={(checked) => 
+                setSettings(prev => ({ ...prev, generate_bill_on_order: checked }))
               }
             />
           </div>
