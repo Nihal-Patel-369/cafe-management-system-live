@@ -153,51 +153,59 @@ export default function CafeOwnerDashboard() {
 
   useEffect(() => {
     fetchCafeData();
+  }, [fetchCafeData]);
 
+  useEffect(() => {
     // Set up real-time subscription for orders
-    if (profile?.cafe_id) {
-      const channel = supabase
-        .channel('orders-changes')
-        .on(
-          'postgres_changes',
-          {
-            event: 'INSERT',
-            schema: 'public',
-            table: 'orders',
-            filter: `cafe_id=eq.${profile.cafe_id}`
-          },
-          (payload) => {
-            setOrders(prev => [payload.new as Order, ...prev.slice(0, 9)]);
-            
-            // Enhanced notification with sound
-            toast({
-              title: '🔔 New Order Received!',
-              description: `Order from ${(payload.new as Order).customer_name || 'Customer'} - ₹${(payload.new as Order).total_amount}`,
-              duration: 5000
-            });
+    if (!profile?.cafe_id) return;
 
-            // Play notification sound if available
-            if ('Audio' in window) {
-              try {
-                // Simple notification beep
-                const audio = new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBTt+xO/Jd');
-                audio.play().catch(() => {}); // Ignore errors
-              } catch (e) {
-                // Fallback notification
-                if (navigator.vibrate) {
-                  navigator.vibrate([200, 100, 200]);
-                }
+    console.log('Setting up realtime subscription for cafe:', profile.cafe_id);
+
+    const channel = supabase
+      .channel(`orders-${profile.cafe_id}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'orders',
+          filter: `cafe_id=eq.${profile.cafe_id}`
+        },
+        (payload) => {
+          console.log('New order received:', payload);
+          setOrders(prev => [payload.new as Order, ...prev.slice(0, 9)]);
+          
+          // Enhanced notification with sound
+          toast({
+            title: '🔔 New Order Received!',
+            description: `Order from ${(payload.new as Order).customer_name || 'Customer'} - ₹${(payload.new as Order).total_amount}`,
+            duration: 5000
+          });
+
+          // Play notification sound if available
+          if ('Audio' in window) {
+            try {
+              // Simple notification beep
+              const audio = new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBTt+xO/Jd');
+              audio.play().catch(() => {}); // Ignore errors
+            } catch (e) {
+              // Fallback notification
+              if (navigator.vibrate) {
+                navigator.vibrate([200, 100, 200]);
               }
             }
           }
-        )
-        .subscribe();
+        }
+      )
+      .subscribe((status) => {
+        console.log('Subscription status:', status);
+      });
 
-      return () => {
-        supabase.removeChannel(channel);
-      };
-    }
-  }, [fetchCafeData, profile?.cafe_id]);
+    return () => {
+      console.log('Removing realtime subscription');
+      supabase.removeChannel(channel);
+    };
+  }, [profile?.cafe_id]);
 
   if (loading) {
     return (

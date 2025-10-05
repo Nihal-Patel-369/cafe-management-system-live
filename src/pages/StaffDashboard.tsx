@@ -78,39 +78,47 @@ export default function StaffDashboard() {
 
   useEffect(() => {
     fetchOrders();
+  }, []);
 
+  useEffect(() => {
     // Set up real-time subscription for orders
-    if (profile?.cafe_id) {
-      const channel = supabase
-        .channel('staff-orders-changes')
-        .on(
-          'postgres_changes',
-          {
-            event: '*',
-            schema: 'public',
-            table: 'orders',
-            filter: `cafe_id=eq.${profile.cafe_id}`
-          },
-          (payload) => {
-            if (payload.eventType === 'INSERT') {
-              setOrders(prev => [payload.new as Order, ...prev]);
-              toast({
-                title: 'New Order!',
-                description: `Order from ${(payload.new as Order).customer_name || 'Customer'}`
-              });
-            } else if (payload.eventType === 'UPDATE') {
-              setOrders(prev => prev.map(order => 
-                order.id === payload.new.id ? payload.new as Order : order
-              ));
-            }
-          }
-        )
-        .subscribe();
+    if (!profile?.cafe_id) return;
 
-      return () => {
-        supabase.removeChannel(channel);
-      };
-    }
+    console.log('Staff: Setting up realtime subscription for cafe:', profile.cafe_id);
+
+    const channel = supabase
+      .channel(`staff-orders-${profile.cafe_id}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'orders',
+          filter: `cafe_id=eq.${profile.cafe_id}`
+        },
+        (payload) => {
+          console.log('Staff: Order update received:', payload);
+          if (payload.eventType === 'INSERT') {
+            setOrders(prev => [payload.new as Order, ...prev]);
+            toast({
+              title: '🔔 New Order!',
+              description: `Order from ${(payload.new as Order).customer_name || 'Customer'}`
+            });
+          } else if (payload.eventType === 'UPDATE') {
+            setOrders(prev => prev.map(order => 
+              order.id === payload.new.id ? payload.new as Order : order
+            ));
+          }
+        }
+      )
+      .subscribe((status) => {
+        console.log('Staff: Subscription status:', status);
+      });
+
+    return () => {
+      console.log('Staff: Removing realtime subscription');
+      supabase.removeChannel(channel);
+    };
   }, [profile?.cafe_id]);
 
   if (loading) {
