@@ -24,6 +24,7 @@ import AdvertisementRequests from '@/components/cafe/AdvertisementRequests';
 import SpecificAdMessages from '@/components/cafe/SpecificAdMessages';
 import OrderReports from '@/components/reports/OrderReports';
 import StaffManagement from '@/components/admin/StaffManagement';
+import ItemStatusManager from '@/components/order/ItemStatusManager';
 
 interface Cafe {
   id: string;
@@ -39,9 +40,17 @@ interface StaffMember {
   email: string;
 }
 
+interface OrderItem {
+  id: string;
+  name: string;
+  price: number;
+  quantity: number;
+  status?: string;
+}
+
 interface Order {
   id: string;
-  items: any;
+  items: OrderItem[];
   total_amount: number;
   status: 'received' | 'preparing' | 'ready' | 'served';
   payment_status: 'pending' | 'completed' | 'failed' | 'refunded';
@@ -88,7 +97,7 @@ export default function CafeOwnerDashboard() {
         .limit(10);
 
       if (ordersError) throw ordersError;
-      setOrders(ordersData || []);
+      setOrders(ordersData as unknown as Order[] || []);
 
       // Fetch staff if multi-chef mode is enabled
       if (cafeData?.multi_chef_mode) {
@@ -241,6 +250,21 @@ export default function CafeOwnerDashboard() {
           }
         }
       )
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'orders',
+          filter: `cafe_id=eq.${profile.cafe_id}`
+        },
+        (payload) => {
+          console.log('Order updated:', payload);
+          setOrders(prev => prev.map(order => 
+            order.id === payload.new.id ? payload.new as Order : order
+          ));
+        }
+      )
       .subscribe((status) => {
         console.log('Subscription status:', status);
       });
@@ -390,24 +414,20 @@ export default function CafeOwnerDashboard() {
                         </div>
                       </div>
                       <div className="flex flex-col gap-3">
-                        {/* Order Items Section */}
+                        {/* Order Items Section with Status Management */}
                         <div className="mb-3 p-3 bg-muted/30 rounded-lg">
-                          <p className="text-sm font-semibold mb-2 text-primary">Order Items:</p>
-                          <div className="space-y-2">
-                            {Array.isArray(order.items) ? order.items.map((item: any, index: number) => (
-                              <div key={index} className="flex justify-between items-center text-sm bg-white/50 p-2 rounded border">
-                                <span className="font-medium">{item.name}</span>
-                                <div className="flex items-center gap-3 text-right">
-                                  <span className="text-muted-foreground">x{item.quantity}</span>
-                                  <span className="font-semibold text-primary">₹{(item.price * item.quantity).toFixed(2)}</span>
-                                </div>
-                              </div>
-                            )) : (
-                              <div className="text-sm text-muted-foreground bg-white/50 p-2 rounded border text-center">
-                                {typeof order.items === 'string' ? order.items : 'No items found'}
-                              </div>
-                            )}
-                          </div>
+                          <p className="text-sm font-semibold mb-3 text-primary">Order Items:</p>
+                          {Array.isArray(order.items) && order.items.length > 0 ? (
+                            <ItemStatusManager 
+                              orderId={order.id} 
+                              items={order.items}
+                              onUpdate={fetchCafeData}
+                            />
+                          ) : (
+                            <div className="text-sm text-muted-foreground bg-white/50 p-2 rounded border text-center">
+                              No items found
+                            </div>
+                          )}
                         </div>
 
                         {/* Special Instructions */}
