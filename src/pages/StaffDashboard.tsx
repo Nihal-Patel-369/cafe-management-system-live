@@ -6,9 +6,17 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { toast } from '@/hooks/use-toast';
 
+interface OrderItem {
+  id: string;
+  name: string;
+  quantity: number;
+  price: number;
+  status?: 'pending' | 'preparing' | 'ready' | 'served';
+}
+
 interface Order {
   id: string;
-  items: any;
+  items: OrderItem[];
   total_amount: number;
   status: 'received' | 'preparing' | 'ready' | 'served';
   payment_status: 'pending' | 'completed' | 'failed' | 'refunded';
@@ -16,6 +24,7 @@ interface Order {
   customer_phone?: string;
   created_at: string;
   special_instructions?: string;
+  tables?: { label: string };
 }
 
 export default function StaffDashboard() {
@@ -29,12 +38,12 @@ export default function StaffDashboard() {
     try {
       const { data, error } = await supabase
         .from('orders')
-        .select('*')
+        .select('*, tables(label)')
         .eq('cafe_id', profile.cafe_id)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
-      setOrders(data || []);
+      setOrders((data as unknown as Order[]) || []);
     } catch (error) {
       console.error('Error fetching orders:', error);
       toast({
@@ -44,6 +53,54 @@ export default function StaffDashboard() {
       });
     } finally {
       setLoading(false);
+    }
+  };
+
+  const speakOrderNotification = (order: Order) => {
+    const tableLabel = order.tables?.label || 'Unknown';
+    const message = `New order received from table number ${tableLabel}`;
+    
+    if ('speechSynthesis' in window) {
+      const utterance = new SpeechSynthesisUtterance(message);
+      utterance.lang = 'en-US';
+      utterance.rate = 1.0;
+      window.speechSynthesis.speak(utterance);
+    }
+  };
+
+  const updateItemStatus = async (orderId: string, itemId: string, newStatus: 'pending' | 'preparing' | 'ready' | 'served') => {
+    try {
+      const order = orders.find(o => o.id === orderId);
+      if (!order) return;
+
+      const updatedItems = order.items.map(item => 
+        item.id === itemId ? { ...item, status: newStatus } : item
+      );
+
+      const { error } = await supabase
+        .from('orders')
+        .update({ items: updatedItems as any })
+        .eq('id', orderId);
+
+      if (error) throw error;
+
+      setOrders(orders.map(o => 
+        o.id === orderId 
+          ? { ...o, items: updatedItems }
+          : o
+      ));
+
+      toast({
+        title: 'Success',
+        description: `Item marked as ${newStatus}`
+      });
+    } catch (error) {
+      console.error('Error updating item status:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to update item status',
+        variant: 'destructive'
+      });
     }
   };
 
@@ -96,14 +153,28 @@ export default function StaffDashboard() {
           table: 'orders',
           filter: `cafe_id=eq.${profile.cafe_id}`
         },
-        (payload) => {
+        async (payload) => {
           console.log('Staff: Order update received:', payload);
           if (payload.eventType === 'INSERT') {
-            setOrders(prev => [payload.new as Order, ...prev]);
+            const newOrder = payload.new as any;
+            
+            // Fetch table info for the new order
+            const { data: orderWithTable } = await supabase
+              .from('orders')
+              .select('*, tables(label)')
+              .eq('id', newOrder.id)
+              .single();
+
+            const orderToAdd = (orderWithTable || newOrder) as Order;
+            setOrders(prev => [orderToAdd, ...prev]);
+            
             toast({
               title: '🔔 New Order!',
-              description: `Order from ${(payload.new as Order).customer_name || 'Customer'}`
+              description: `Order from ${orderToAdd.customer_name || 'Customer'}`
             });
+
+            // Speak the notification
+            speakOrderNotification(orderToAdd);
           } else if (payload.eventType === 'UPDATE') {
             setOrders(prev => prev.map(order => 
               order.id === payload.new.id ? payload.new as Order : order
@@ -220,12 +291,55 @@ export default function StaffDashboard() {
                       </div>
                     </div>
                     <div className="mb-3">
-                      <p className="text-sm font-medium mb-1">Items:</p>
-                      <div className="space-y-1">
-                        {Array.isArray(order.items) ? order.items.map((item: any, index: number) => (
-                          <div key={index} className="text-sm text-muted-foreground flex justify-between">
-                            <span>{item.name} x {item.quantity}</span>
-                            <span>₹{item.price * item.quantity}</span>
+                      <p className="text-sm font-medium mb-2">Items:</p>
+                      <div className="space-y-2">
+                        {Array.isArray(order.items) ? order.items.map((item: OrderItem) => (
+                          <div key={item.id} className="border rounded p-2 bg-muted/30">
+                            <div className="flex justify-between items-start mb-2">
+                              <div className="flex-1">
+                                <span className="font-medium">{item.name} x {item.quantity}</span>
+                                <div className="text-xs text-muted-foreground mt-1">
+                                  <Badge variant={
+                                    item.status === 'served' ? 'default' :
+                                    item.status === 'ready' ? 'secondary' :
+                                    item.status === 'preparing' ? 'outline' : 'outline'
+                                  } className="text-xs">
+                                    {item.status || 'pending'}
+                                  </Badge>
+                                </div>
+                              </div>
+                              <span className="text-sm font-medium">₹{item.price * item.quantity}</span>
+                            </div>
+                            {(!item.status || item.status === 'pending') && (
+                              <Button 
+                                size="sm" 
+                                variant="outline"
+                                className="w-full text-xs h-7"
+                                onClick={() => updateItemStatus(order.id, item.id, 'preparing')}
+                              >
+                                Start Preparing
+                              </Button>
+                            )}
+                            {item.status === 'preparing' && (
+                              <Button 
+                                size="sm" 
+                                variant="outline"
+                                className="w-full text-xs h-7"
+                                onClick={() => updateItemStatus(order.id, item.id, 'ready')}
+                              >
+                                Mark Ready
+                              </Button>
+                            )}
+                            {item.status === 'ready' && (
+                              <Button 
+                                size="sm" 
+                                variant="default"
+                                className="w-full text-xs h-7"
+                                onClick={() => updateItemStatus(order.id, item.id, 'served')}
+                              >
+                                Mark Served
+                              </Button>
+                            )}
                           </div>
                         )) : (
                           <div className="text-sm text-muted-foreground">
@@ -300,12 +414,17 @@ export default function StaffDashboard() {
                       </div>
                     </div>
                     <div className="mb-3">
-                      <p className="text-sm font-medium mb-1">Items:</p>
-                      <div className="space-y-1">
-                        {Array.isArray(order.items) ? order.items.map((item: any, index: number) => (
-                          <div key={index} className="text-sm text-muted-foreground flex justify-between">
-                            <span>{item.name} x {item.quantity}</span>
-                            <span>₹{item.price * item.quantity}</span>
+                      <p className="text-sm font-medium mb-2">Items:</p>
+                      <div className="space-y-2">
+                        {Array.isArray(order.items) ? order.items.map((item: OrderItem) => (
+                          <div key={item.id} className="flex justify-between items-center text-sm">
+                            <div className="flex-1">
+                              <span>{item.name} x {item.quantity}</span>
+                              <Badge variant="default" className="ml-2 text-xs">
+                                {item.status || 'ready'}
+                              </Badge>
+                            </div>
+                            <span className="font-medium">₹{item.price * item.quantity}</span>
                           </div>
                         )) : (
                           <div className="text-sm text-muted-foreground">
@@ -359,11 +478,16 @@ export default function StaffDashboard() {
                       </div>
                     </div>
                     <div className="mb-2">
-                      <p className="text-sm font-medium mb-1">Items:</p>
+                      <p className="text-sm font-medium mb-2">Items:</p>
                       <div className="space-y-1">
-                        {Array.isArray(order.items) ? order.items.map((item: any, index: number) => (
-                          <div key={index} className="text-sm text-muted-foreground flex justify-between">
-                            <span>{item.name} x {item.quantity}</span>
+                        {Array.isArray(order.items) ? order.items.map((item: OrderItem) => (
+                          <div key={item.id} className="flex justify-between items-center text-sm text-muted-foreground">
+                            <div className="flex-1">
+                              <span>{item.name} x {item.quantity}</span>
+                              <Badge variant="secondary" className="ml-2 text-xs">
+                                {item.status || 'served'}
+                              </Badge>
+                            </div>
                             <span>₹{item.price * item.quantity}</span>
                           </div>
                         )) : (
