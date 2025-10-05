@@ -23,6 +23,7 @@ import TableManagement from '@/components/table/TableManagement';
 import AdvertisementRequests from '@/components/cafe/AdvertisementRequests';
 import SpecificAdMessages from '@/components/cafe/SpecificAdMessages';
 import OrderReports from '@/components/reports/OrderReports';
+import StaffManagement from '@/components/admin/StaffManagement';
 
 interface Cafe {
   id: string;
@@ -30,6 +31,12 @@ interface Cafe {
   address: string;
   logo?: string;
   razorpay_key?: string;
+  multi_chef_mode?: boolean;
+}
+
+interface StaffMember {
+  id: string;
+  email: string;
 }
 
 interface Order {
@@ -49,6 +56,7 @@ export default function CafeOwnerDashboard() {
   const [searchParams] = useSearchParams();
   const [cafe, setCafe] = useState<Cafe | null>(null);
   const [orders, setOrders] = useState<Order[]>([]);
+  const [staff, setStaff] = useState<StaffMember[]>([]);
   const [loading, setLoading] = useState(true);
   
   // Get the tab from URL params or default to 'orders'
@@ -81,6 +89,17 @@ export default function CafeOwnerDashboard() {
 
       if (ordersError) throw ordersError;
       setOrders(ordersData || []);
+
+      // Fetch staff if multi-chef mode is enabled
+      if (cafeData?.multi_chef_mode) {
+        const { data: staffData } = await supabase
+          .from('profiles')
+          .select('id, email')
+          .eq('cafe_id', profile.cafe_id)
+          .eq('role', 'staff');
+        
+        setStaff(staffData || []);
+      }
     } catch (error) {
       console.error('Error fetching data:', error);
       toast({
@@ -146,6 +165,31 @@ export default function CafeOwnerDashboard() {
       toast({
         title: 'Error',
         description: 'Failed to update payment status',
+        variant: 'destructive'
+      });
+    }
+  };
+
+  const assignOrderToChef = async (orderId: string, chefId: string | null) => {
+    try {
+      const { error } = await supabase
+        .from('orders')
+        .update({ assigned_chef_id: chefId })
+        .eq('id', orderId);
+
+      if (error) throw error;
+
+      toast({
+        title: 'Success',
+        description: chefId ? 'Order assigned to chef' : 'Order unassigned'
+      });
+
+      fetchCafeData();
+    } catch (error) {
+      console.error('Error assigning order:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to assign order',
         variant: 'destructive'
       });
     }
@@ -298,11 +342,12 @@ export default function CafeOwnerDashboard() {
         </div>
 
         <Tabs defaultValue={defaultTab} className="space-y-4">
-          <TabsList className="grid w-full grid-cols-3 sm:grid-cols-7 h-auto">
+          <TabsList className="grid w-full grid-cols-3 sm:grid-cols-8 h-auto">
             <TabsTrigger value="orders" className="text-xs sm:text-sm py-2">Orders</TabsTrigger>
             <TabsTrigger value="menu" className="text-xs sm:text-sm py-2">Menu</TabsTrigger>
             <TabsTrigger value="menu-settings" className="text-xs sm:text-sm py-2">Menu Settings</TabsTrigger>
             <TabsTrigger value="tables" className="text-xs sm:text-sm py-2">Tables</TabsTrigger>
+            <TabsTrigger value="staff" className="text-xs sm:text-sm py-2">Staff</TabsTrigger>
             <TabsTrigger value="reports" className="text-xs sm:text-sm py-2">Reports</TabsTrigger>
             <TabsTrigger value="advertisements" className="text-xs sm:text-sm py-2">Ads</TabsTrigger>
             <TabsTrigger value="settings" className="text-xs sm:text-sm py-2">Settings</TabsTrigger>
@@ -425,6 +470,24 @@ export default function CafeOwnerDashboard() {
                               <SelectItem value="refunded">Refunded</SelectItem>
                             </SelectContent>
                           </SelectUI>
+                          {cafe?.multi_chef_mode && staff.length > 0 && (
+                            <SelectUI 
+                              value={(order as any).assigned_chef_id || 'unassigned'} 
+                              onValueChange={(value) => assignOrderToChef(order.id, value === 'unassigned' ? null : value)}
+                            >
+                              <SelectTrigger className="w-full sm:w-[150px] h-9 text-xs">
+                                <SelectValue placeholder="Assign Chef" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="unassigned">Unassigned</SelectItem>
+                                {staff.map((chef) => (
+                                  <SelectItem key={chef.id} value={chef.id}>
+                                    {chef.email}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </SelectUI>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -449,6 +512,10 @@ export default function CafeOwnerDashboard() {
 
           <TabsContent value="tables">
             <TableManagement />
+          </TabsContent>
+          
+          <TabsContent value="staff">
+            <StaffManagement />
           </TabsContent>
           
           <TabsContent value="advertisements">

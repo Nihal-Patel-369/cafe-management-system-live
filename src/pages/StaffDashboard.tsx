@@ -25,17 +25,42 @@ interface Order {
   created_at: string;
   special_instructions?: string;
   tables?: { label: string };
+  assigned_chef_id?: string | null;
+}
+
+interface Cafe {
+  multi_chef_mode: boolean;
 }
 
 export default function StaffDashboard() {
   const { profile, signOut } = useAuth();
   const [orders, setOrders] = useState<Order[]>([]);
+  const [cafe, setCafe] = useState<Cafe | null>(null);
   const [loading, setLoading] = useState(true);
+  const [myProfileId, setMyProfileId] = useState<string | null>(null);
 
   const fetchOrders = async () => {
     if (!profile?.cafe_id) return;
 
     try {
+      // Fetch cafe settings to check multi-chef mode
+      const { data: cafeData } = await supabase
+        .from('cafes')
+        .select('multi_chef_mode')
+        .eq('id', profile.cafe_id)
+        .single();
+
+      setCafe(cafeData);
+
+      // Fetch my profile ID
+      const { data: myProfile } = await supabase
+        .from('profiles')
+        .select('id')
+        .eq('user_id', profile.user_id)
+        .single();
+
+      setMyProfileId(myProfile?.id || null);
+
       const { data, error } = await supabase
         .from('orders')
         .select('*, tables(label)')
@@ -203,9 +228,16 @@ export default function StaffDashboard() {
     );
   }
 
-  const pendingOrders = orders.filter(order => ['received', 'preparing'].includes(order.status));
-  const readyOrders = orders.filter(order => order.status === 'ready');
-  const completedOrders = orders.filter(order => order.status === 'served');
+  // Filter orders based on multi-chef mode
+  const filteredOrders = cafe?.multi_chef_mode
+    ? orders.filter(order => 
+        !order.assigned_chef_id || order.assigned_chef_id === myProfileId
+      )
+    : orders;
+
+  const pendingOrders = filteredOrders.filter(order => ['received', 'preparing'].includes(order.status));
+  const readyOrders = filteredOrders.filter(order => order.status === 'ready');
+  const completedOrders = filteredOrders.filter(order => order.status === 'served');
 
   return (
     <div className="min-h-screen bg-background p-4 sm:p-6">
@@ -258,7 +290,7 @@ export default function StaffDashboard() {
               <CardTitle className="text-sm font-medium">Total Orders</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{orders.length}</div>
+              <div className="text-2xl font-bold">{filteredOrders.length}</div>
             </CardContent>
           </Card>
         </div>
