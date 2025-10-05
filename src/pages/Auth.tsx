@@ -105,6 +105,12 @@ export default function Auth() {
                 <Button type="submit" className="w-full" disabled={loading}>
                   {loading ? 'Signing in...' : 'Sign In'}
                 </Button>
+                <p className="text-sm text-center text-muted-foreground mt-2">
+                  This is for cafe owners and staff only.{' '}
+                  <a href="/customer-auth" className="text-primary hover:underline">
+                    Customer login here
+                  </a>
+                </p>
               </form>
             </TabsContent>
             

@@ -7,6 +7,7 @@ import { AuthProvider } from "@/hooks/useAuth";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
+import CustomerAuth from "./pages/CustomerAuth";
 import Dashboard from "./pages/Dashboard";
 import SuperAdminDashboard from "./pages/SuperAdminDashboard";
 import CafeOwnerDashboard from "./pages/CafeOwnerDashboard";
@@ -28,6 +29,7 @@ const App = () => (
           <Routes>
             <Route path="/" element={<Index />} />
             <Route path="/auth" element={<Auth />} />
+            <Route path="/customer-auth" element={<CustomerAuth />} />
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/menu/:cafeId/:tableId" element={<PublicMenu />} />
             <Route path="/advertisement" element={<AdvertisementPlatform />} />
