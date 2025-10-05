@@ -391,6 +391,13 @@ export default function PublicMenu() {
         throw new Error('Missing cafe or table information');
       }
 
+      // Fetch table's assigned chef
+      const { data: tableData } = await supabase
+        .from('tables')
+        .select('assigned_chef_id')
+        .eq('id', tableId)
+        .single();
+
       const orderItems = cart.map(item => ({
         id: item.id,
         name: item.name,
@@ -409,6 +416,7 @@ export default function PublicMenu() {
           id: clientOrderId,
           cafe_id: cafeId,
           table_id: tableId,
+          assigned_chef_id: tableData?.assigned_chef_id || null,
           items: orderItems,
           total_amount: getTotalAmount(),
           customer_name: customerName.trim(),

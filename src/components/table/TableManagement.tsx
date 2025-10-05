@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { toast } from '@/hooks/use-toast';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Switch } from '@/components/ui/switch';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import QRCode from 'qrcode';
 import { Download, Plus, Eye, Trash2, RefreshCw } from 'lucide-react';
 import TableHistoryDialog from './TableHistoryDialog';
@@ -20,11 +21,18 @@ interface Table {
   qr_url?: string;
   is_active: boolean;
   created_at: string;
+  assigned_chef_id?: string;
+}
+
+interface StaffMember {
+  id: string;
+  email: string;
 }
 
 export default function TableManagement() {
   const { profile } = useAuth();
   const [tables, setTables] = useState<Table[]>([]);
+  const [staff, setStaff] = useState<StaffMember[]>([]);
   const [loading, setLoading] = useState(true);
   const [showAddForm, setShowAddForm] = useState(false);
   const [newTableLabel, setNewTableLabel] = useState('');
@@ -50,6 +58,53 @@ export default function TableManagement() {
       });
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchStaff = async () => {
+    if (!profile?.cafe_id) return;
+
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('id, email')
+        .eq('cafe_id', profile.cafe_id)
+        .eq('role', 'staff')
+        .order('email');
+
+      if (error) throw error;
+      setStaff(data || []);
+    } catch (error) {
+      console.error('Error fetching staff:', error);
+    }
+  };
+
+  const assignChefToTable = async (tableId: string, chefId: string | null) => {
+    try {
+      const { error } = await supabase
+        .from('tables')
+        .update({ assigned_chef_id: chefId === 'unassigned' ? null : chefId })
+        .eq('id', tableId);
+
+      if (error) throw error;
+
+      setTables(prev => prev.map(table => 
+        table.id === tableId 
+          ? { ...table, assigned_chef_id: chefId === 'unassigned' ? undefined : chefId }
+          : table
+      ));
+
+      toast({
+        title: 'Success',
+        description: chefId === 'unassigned' ? 'Chef unassigned from table' : 'Chef assigned to table'
+      });
+    } catch (error) {
+      console.error('Error assigning chef:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to assign chef',
+        variant: 'destructive'
+      });
     }
   };
 
@@ -199,6 +254,7 @@ export default function TableManagement() {
 
   useEffect(() => {
     fetchTables();
+    fetchStaff();
   }, [profile?.cafe_id]);
 
   if (loading) {
@@ -345,15 +401,39 @@ export default function TableManagement() {
                     </div>
                   )}
                   
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <Label htmlFor={`active-${table.id}`} className="text-sm">
-                      Table Active
-                    </Label>
-                    <Switch
-                      id={`active-${table.id}`}
-                      checked={table.is_active}
-                      onCheckedChange={(checked) => toggleTableStatus(table.id, checked)}
-                    />
+                  <div className="space-y-3">
+                    <div>
+                      <Label htmlFor={`chef-${table.id}`} className="text-sm mb-2 block">
+                        Assigned Chef
+                      </Label>
+                      <Select
+                        value={table.assigned_chef_id || 'unassigned'}
+                        onValueChange={(value) => assignChefToTable(table.id, value)}
+                      >
+                        <SelectTrigger id={`chef-${table.id}`}>
+                          <SelectValue placeholder="Select chef" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="unassigned">No Chef Assigned</SelectItem>
+                          {staff.map((member) => (
+                            <SelectItem key={member.id} value={member.id}>
+                              {member.email}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <Label htmlFor={`active-${table.id}`} className="text-sm">
+                        Table Active
+                      </Label>
+                      <Switch
+                        id={`active-${table.id}`}
+                        checked={table.is_active}
+                        onCheckedChange={(checked) => toggleTableStatus(table.id, checked)}
+                      />
+                    </div>
                   </div>
                   
                   <div className="flex justify-end pt-2">

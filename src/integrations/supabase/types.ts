@@ -432,6 +432,7 @@ export type Database = {
       }
       tables: {
         Row: {
+          assigned_chef_id: string | null
           cafe_id: string
           created_at: string
           id: string
@@ -441,6 +442,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          assigned_chef_id?: string | null
           cafe_id: string
           created_at?: string
           id?: string
@@ -450,6 +452,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          assigned_chef_id?: string | null
           cafe_id?: string
           created_at?: string
           id?: string
@@ -459,6 +462,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "tables_assigned_chef_id_fkey"
+            columns: ["assigned_chef_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "tables_cafe_id_fkey"
             columns: ["cafe_id"]
