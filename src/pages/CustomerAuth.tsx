@@ -20,6 +20,12 @@ export default function CustomerAuth() {
   const [showReset, setShowReset] = useState(false);
 
   if (user && profile?.role === 'customer') {
+    // Check if there's a return URL to redirect back to
+    const returnUrl = localStorage.getItem('returnUrl');
+    if (returnUrl) {
+      localStorage.removeItem('returnUrl');
+      return <Navigate to={returnUrl} replace />;
+    }
     return <Navigate to="/customer-orders" replace />;
   }
 

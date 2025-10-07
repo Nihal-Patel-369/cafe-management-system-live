@@ -361,6 +361,8 @@ export default function PublicMenu() {
           description: 'Please sign in as a customer to place an order at this cafe',
           variant: 'destructive'
         });
+        // Store current URL for redirect after login
+        localStorage.setItem('returnUrl', window.location.pathname);
         window.location.href = '/customer-auth';
         return;
       }
@@ -683,7 +685,10 @@ export default function PublicMenu() {
                   variant="secondary" 
                   size="lg" 
                   className="bg-white/90 text-primary hover:bg-white w-full sm:w-auto flex items-center justify-center gap-2"
-                  onClick={() => window.location.href = '/customer-auth'}
+                  onClick={() => {
+                    localStorage.setItem('returnUrl', window.location.pathname);
+                    window.location.href = '/customer-auth';
+                  }}
                 >
                   <User className="h-5 w-5" />
                   Sign In
