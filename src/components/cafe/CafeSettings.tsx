@@ -18,6 +18,7 @@ interface CafeSettings {
   show_revenue_publicly: boolean;
   multi_chef_mode: boolean;
   generate_bill_on_order: boolean;
+  customer_login_required: boolean;
   razorpay_key?: string;
   razorpay_secret?: string;
 }
@@ -32,6 +33,7 @@ export default function CafeSettings() {
     show_revenue_publicly: false,
     multi_chef_mode: false,
     generate_bill_on_order: true,
+    customer_login_required: false,
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -46,7 +48,7 @@ export default function CafeSettings() {
     try {
       const { data, error } = await supabase
         .from('cafes')
-        .select('name, address, logo, require_online_payment, allow_payment_choice, show_revenue_publicly, multi_chef_mode, generate_bill_on_order, razorpay_key, razorpay_secret')
+        .select('name, address, logo, require_online_payment, allow_payment_choice, show_revenue_publicly, multi_chef_mode, generate_bill_on_order, customer_login_required, razorpay_key, razorpay_secret')
         .eq('id', profile.cafe_id)
         .single();
 
@@ -61,6 +63,7 @@ export default function CafeSettings() {
         show_revenue_publicly: data.show_revenue_publicly || false,
         multi_chef_mode: data.multi_chef_mode || false,
         generate_bill_on_order: data.generate_bill_on_order !== false, // Default to true
+        customer_login_required: data.customer_login_required || false,
         razorpay_key: data.razorpay_key || '',
         razorpay_secret: data.razorpay_secret || '',
       });
@@ -92,6 +95,7 @@ export default function CafeSettings() {
           show_revenue_publicly: settings.show_revenue_publicly,
           multi_chef_mode: settings.multi_chef_mode,
           generate_bill_on_order: settings.generate_bill_on_order,
+          customer_login_required: settings.customer_login_required,
           razorpay_key: settings.razorpay_key,
           razorpay_secret: settings.razorpay_secret,
         })
@@ -240,6 +244,21 @@ export default function CafeSettings() {
               checked={settings.generate_bill_on_order}
               onCheckedChange={(checked) => 
                 setSettings(prev => ({ ...prev, generate_bill_on_order: checked }))
+              }
+            />
+          </div>
+          <div className="flex items-center justify-between space-x-2">
+            <div className="space-y-1">
+              <Label htmlFor="customer-login">Require Customer Login</Label>
+              <p className="text-sm text-muted-foreground">
+                Make customers sign in before placing orders (helps track orders and build customer base)
+              </p>
+            </div>
+            <Switch
+              id="customer-login"
+              checked={settings.customer_login_required}
+              onCheckedChange={(checked) => 
+                setSettings(prev => ({ ...prev, customer_login_required: checked }))
               }
             />
           </div>

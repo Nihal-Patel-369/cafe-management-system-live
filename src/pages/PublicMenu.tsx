@@ -36,6 +36,7 @@ interface Cafe {
   allow_payment_choice: boolean;
   otp_enabled?: boolean;
   generate_bill_on_order?: boolean;
+  customer_login_required?: boolean;
   razorpay_key?: string;
   razorpay_secret?: string;
 }
@@ -81,7 +82,7 @@ export default function PublicMenu() {
       // Fetch cafe details
       const { data: cafeData, error: cafeError } = await supabase
         .from('cafes')
-        .select('id, name, address, logo, require_online_payment, allow_payment_choice, otp_enabled, generate_bill_on_order, razorpay_key')
+        .select('id, name, address, logo, require_online_payment, allow_payment_choice, otp_enabled, generate_bill_on_order, customer_login_required, razorpay_key')
         .eq('id', cafeId)
         .single();
 
@@ -348,6 +349,17 @@ export default function PublicMenu() {
         description: 'Please add items to cart and provide your name',
         variant: 'destructive'
       });
+      return;
+    }
+
+    // Check if customer login is required and user is not logged in
+    if (cafe?.customer_login_required && !user) {
+      toast({
+        title: 'Login Required',
+        description: 'Please sign in to place an order at this cafe',
+        variant: 'destructive'
+      });
+      window.location.href = '/customer-auth';
       return;
     }
 
@@ -712,6 +724,25 @@ export default function PublicMenu() {
           </div>
         </div>
       </div>
+
+      {/* Download App Banner */}
+      {user && (
+        <div className="max-w-6xl mx-auto px-4 py-4">
+          <Card className="bg-gradient-to-r from-primary/10 via-primary/5 to-background border-primary/20">
+            <CardContent className="p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+              <div className="text-center sm:text-left">
+                <h3 className="font-semibold text-lg mb-1">📱 Track Your Orders Anytime!</h3>
+                <p className="text-sm text-muted-foreground">
+                  Download our app to easily track all your orders, view history, and get instant updates
+                </p>
+              </div>
+              <Button variant="default" size="lg" className="whitespace-nowrap" asChild>
+                <a href="/customer-orders">View My Orders</a>
+              </Button>
+            </CardContent>
+          </Card>
+        </div>
+      )}
 
       <div className="max-w-6xl mx-auto px-4 py-6 sm:py-8">
         {/* Menu Section */}

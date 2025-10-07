@@ -150,6 +150,7 @@ export type Database = {
           address: string | null
           allow_payment_choice: boolean | null
           created_at: string
+          customer_login_required: boolean | null
           generate_bill_on_order: boolean | null
           id: string
           is_active: boolean | null
@@ -169,6 +170,7 @@ export type Database = {
           address?: string | null
           allow_payment_choice?: boolean | null
           created_at?: string
+          customer_login_required?: boolean | null
           generate_bill_on_order?: boolean | null
           id?: string
           is_active?: boolean | null
@@ -188,6 +190,7 @@ export type Database = {
           address?: string | null
           allow_payment_choice?: boolean | null
           created_at?: string
+          customer_login_required?: boolean | null
           generate_bill_on_order?: boolean | null
           id?: string
           is_active?: boolean | null
