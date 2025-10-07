@@ -606,7 +606,9 @@ export default function PublicMenu() {
     );
     
     return () => {
-      document.body.removeChild(script);
+      if (script && document.body.contains(script)) {
+        document.body.removeChild(script);
+      }
       subscription.unsubscribe();
     };
   }, [cafeId, tableId]);
