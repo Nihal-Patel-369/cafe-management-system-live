@@ -56,15 +56,25 @@ export default function Dashboard() {
       console.log('Dashboard - Redirecting to staff dashboard');
       return <Navigate to="/staff" replace />;
     
+    case 'customer':
+      console.log('Dashboard - Redirecting customer to orders page');
+      // Check if there's a return URL (e.g., from menu page)
+      const returnUrl = localStorage.getItem('returnUrl');
+      if (returnUrl) {
+        localStorage.removeItem('returnUrl');
+        return <Navigate to={returnUrl} replace />;
+      }
+      return <Navigate to="/customer-orders" replace />;
+    
     default:
-      // Customer or unknown role - show basic dashboard
-      console.log('Dashboard - Showing basic dashboard for role:', profile.role);
+      // Unknown role - show error
+      console.log('Dashboard - Unknown role:', profile.role);
       return (
         <div className="min-h-screen bg-background p-6">
-          <div className="max-w-4xl mx-auto">
-            <h1 className="text-3xl font-bold mb-4">Welcome!</h1>
-            <p className="text-muted-foreground mb-4">Role: {profile.role}</p>
-            <p>Email: {profile.email}</p>
+          <div className="max-w-4xl mx-auto text-center">
+            <h1 className="text-3xl font-bold mb-4">Access Error</h1>
+            <p className="text-muted-foreground mb-4">Your account role ({profile.role}) is not recognized.</p>
+            <p>Please contact support for assistance.</p>
           </div>
         </div>
       );
