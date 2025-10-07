@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Minus, Plus, ShoppingCart, Search, ChevronUp, ChevronDown } from 'lucide-react';
+import { Minus, Plus, ShoppingCart, Search, ChevronUp, ChevronDown, User, LogOut } from 'lucide-react';
 import jsPDF from 'jspdf';
 import OtpVerificationDialog from '@/components/order/OtpVerificationDialog';
 
@@ -651,7 +651,46 @@ export default function PublicMenu() {
                 </div>
               </div>
             </div>
-            <div className="w-full sm:w-auto">
+            <div className="w-full sm:w-auto flex flex-col sm:flex-row gap-2">
+              {/* Sign In/Account Button */}
+              {!user ? (
+                <Button 
+                  variant="secondary" 
+                  size="lg" 
+                  className="bg-white/90 text-primary hover:bg-white w-full sm:w-auto flex items-center justify-center gap-2"
+                  onClick={() => window.location.href = '/customer-auth'}
+                >
+                  <User className="h-5 w-5" />
+                  Sign In
+                </Button>
+              ) : (
+                <div className="flex gap-2">
+                  <Button 
+                    variant="secondary" 
+                    size="lg" 
+                    className="bg-white/90 text-primary hover:bg-white flex items-center gap-2"
+                    onClick={() => window.location.href = '/customer-orders'}
+                  >
+                    <User className="h-5 w-5" />
+                    <span className="hidden sm:inline">My Account</span>
+                  </Button>
+                  <Button 
+                    variant="secondary" 
+                    size="lg" 
+                    className="bg-white/90 text-primary hover:bg-white"
+                    onClick={async () => {
+                      await supabase.auth.signOut();
+                      toast({
+                        title: 'Signed Out',
+                        description: 'You have been signed out successfully'
+                      });
+                    }}
+                  >
+                    <LogOut className="h-5 w-5" />
+                  </Button>
+                </div>
+              )}
+              
               <Dialog open={showTracking} onOpenChange={setShowTracking}>
                 <DialogTrigger asChild>
                   <Button variant="secondary" size="lg" className="bg-white text-primary hover:bg-white/90 w-full sm:w-auto flex items-center justify-center gap-2">
