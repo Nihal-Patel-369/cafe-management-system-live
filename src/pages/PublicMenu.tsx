@@ -74,6 +74,7 @@ export default function PublicMenu() {
   const [pendingOrderId, setPendingOrderId] = useState('');
   const [razorpayLoaded, setRazorpayLoaded] = useState(false);
   const [user, setUser] = useState<any>(null);
+  const [userProfile, setUserProfile] = useState<any>(null);
 
   const fetchData = async () => {
     if (!cafeId || !tableId) return;
@@ -352,15 +353,17 @@ export default function PublicMenu() {
       return;
     }
 
-    // Check if customer login is required and user is not logged in
-    if (cafe?.customer_login_required && !user) {
-      toast({
-        title: 'Login Required',
-        description: 'Please sign in to place an order at this cafe',
-        variant: 'destructive'
-      });
-      window.location.href = '/customer-auth';
-      return;
+    // Check if customer login is required
+    if (cafe?.customer_login_required) {
+      if (!user || userProfile?.role !== 'customer') {
+        toast({
+          title: 'Customer Login Required',
+          description: 'Please sign in as a customer to place an order at this cafe',
+          variant: 'destructive'
+        });
+        window.location.href = '/customer-auth';
+        return;
+      }
     }
 
     // Validate phone number if OTP is enabled
@@ -566,18 +569,38 @@ export default function PublicMenu() {
     document.body.appendChild(script);
     
     // Check for current user session
-    supabase.auth.getSession().then(({ data: { session } }) => {
+    supabase.auth.getSession().then(async ({ data: { session } }) => {
       setUser(session?.user || null);
       if (session?.user) {
         setCustomerName(session.user.user_metadata?.name || '');
+        
+        // Fetch user profile to check role
+        const { data: profileData } = await supabase
+          .from('profiles')
+          .select('*')
+          .eq('user_id', session.user.id)
+          .single();
+        
+        setUserProfile(profileData);
       }
     });
     
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (event, session) => {
+      async (event, session) => {
         setUser(session?.user || null);
         if (session?.user) {
           setCustomerName(session.user.user_metadata?.name || '');
+          
+          // Fetch user profile to check role
+          const { data: profileData } = await supabase
+            .from('profiles')
+            .select('*')
+            .eq('user_id', session.user.id)
+            .single();
+          
+          setUserProfile(profileData);
+        } else {
+          setUserProfile(null);
         }
       }
     );
@@ -652,7 +675,7 @@ export default function PublicMenu() {
               </div>
             </div>
             <div className="w-full sm:w-auto flex flex-col sm:flex-row gap-2">
-              {/* Sign In/Account Button */}
+              {/* Sign In/Account Button - Only show for customers */}
               {!user ? (
                 <Button 
                   variant="secondary" 
@@ -663,7 +686,7 @@ export default function PublicMenu() {
                   <User className="h-5 w-5" />
                   Sign In
                 </Button>
-              ) : (
+              ) : userProfile?.role === 'customer' ? (
                 <div className="flex gap-2">
                   <Button 
                     variant="secondary" 
@@ -689,7 +712,7 @@ export default function PublicMenu() {
                     <LogOut className="h-5 w-5" />
                   </Button>
                 </div>
-              )}
+              ) : null}
               
               <Dialog open={showTracking} onOpenChange={setShowTracking}>
                 <DialogTrigger asChild>
@@ -764,8 +787,8 @@ export default function PublicMenu() {
         </div>
       </div>
 
-      {/* Download App Banner */}
-      {user && (
+      {/* Download App Banner - Only show for customers */}
+      {user && userProfile?.role === 'customer' && (
         <div className="max-w-6xl mx-auto px-4 py-4">
           <Card className="bg-gradient-to-r from-primary/10 via-primary/5 to-background border-primary/20">
             <CardContent className="p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
