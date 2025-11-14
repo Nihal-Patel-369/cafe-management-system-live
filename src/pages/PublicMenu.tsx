@@ -353,19 +353,17 @@ export default function PublicMenu() {
       return;
     }
 
-    // Check if customer login is required
-    if (cafe?.customer_login_required) {
-      if (!user || userProfile?.role !== 'customer') {
-        toast({
-          title: 'Customer Login Required',
-          description: 'Please sign in as a customer to place an order at this cafe',
-          variant: 'destructive'
-        });
-        // Store current URL for redirect after login
-        localStorage.setItem('returnUrl', window.location.pathname);
-        window.location.href = '/customer-auth';
-        return;
-      }
+    // MANDATORY: Customer must be logged in and have a profile to place order
+    if (!user || userProfile?.role !== 'customer') {
+      toast({
+        title: 'Login Required',
+        description: 'Please create an account or sign in to place your order',
+        variant: 'destructive'
+      });
+      // Store current URL for redirect after login
+      localStorage.setItem('returnUrl', window.location.pathname + window.location.search);
+      window.location.href = '/customer-auth';
+      return;
     }
 
     // Validate phone number if OTP is enabled

@@ -25,6 +25,7 @@ import SpecificAdMessages from '@/components/cafe/SpecificAdMessages';
 import OrderReports from '@/components/reports/OrderReports';
 import StaffManagement from '@/components/admin/StaffManagement';
 import ItemStatusManager from '@/components/order/ItemStatusManager';
+import BillGeneration from '@/components/cafe/BillGeneration';
 
 interface Cafe {
   id: string;
@@ -366,8 +367,9 @@ export default function CafeOwnerDashboard() {
         </div>
 
         <Tabs defaultValue={defaultTab} className="space-y-4">
-          <TabsList className="grid w-full grid-cols-3 sm:grid-cols-8 h-auto">
+          <TabsList className="grid w-full grid-cols-3 sm:grid-cols-9 h-auto">
             <TabsTrigger value="orders" className="text-xs sm:text-sm py-2">Orders</TabsTrigger>
+            <TabsTrigger value="bills" className="text-xs sm:text-sm py-2">Bills</TabsTrigger>
             <TabsTrigger value="menu" className="text-xs sm:text-sm py-2">Menu</TabsTrigger>
             <TabsTrigger value="menu-settings" className="text-xs sm:text-sm py-2">Menu Settings</TabsTrigger>
             <TabsTrigger value="tables" className="text-xs sm:text-sm py-2">Tables</TabsTrigger>
@@ -376,6 +378,10 @@ export default function CafeOwnerDashboard() {
             <TabsTrigger value="advertisements" className="text-xs sm:text-sm py-2">Ads</TabsTrigger>
             <TabsTrigger value="settings" className="text-xs sm:text-sm py-2">Settings</TabsTrigger>
           </TabsList>
+
+          <TabsContent value="bills" className="space-y-4">
+            <BillGeneration cafeId={cafe.id} />
+          </TabsContent>
 
           <TabsContent value="orders" className="space-y-4">
             <Card>
