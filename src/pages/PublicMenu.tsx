@@ -77,7 +77,10 @@ export default function PublicMenu() {
   const [userProfile, setUserProfile] = useState<any>(null);
 
   const fetchData = async () => {
-    if (!cafeId || !tableId) return;
+    if (!cafeId || !tableId) {
+      setLoading(false);
+      return;
+    }
 
     try {
       // Fetch cafe details
