@@ -10,3 +10,8 @@ USING ((cafe_id = get_user_cafe_id(auth.uid())) AND (get_user_role(auth.uid()) =
 CREATE POLICY "Cafe owners and staff can manage their cafe menus" ON public.menus
 FOR ALL
 USING ((cafe_id = get_user_cafe_id(auth.uid())) AND (get_user_role(auth.uid()) = ANY (ARRAY['cafe_owner'::app_role, 'staff'::app_role])));
+
+
+
+
+-- Error: Failed to run sql query: ERROR: 42710: policy "Cafe owners and staff can view their cafe menus" for table "menus" already exists

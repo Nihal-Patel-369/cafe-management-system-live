@@ -18,3 +18,6 @@ CREATE POLICY "Customers can create orders"
 ON public.orders 
 FOR INSERT 
 WITH CHECK (customer_id = auth.uid() OR customer_id IS NULL);
+
+
+-- Error: Failed to run sql query: ERROR: 42710: enum label "customer" already exists

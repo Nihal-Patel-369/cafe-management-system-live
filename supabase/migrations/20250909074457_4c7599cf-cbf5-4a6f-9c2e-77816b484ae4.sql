@@ -11,3 +11,4 @@ VALUES (
     'cafe_owner'::app_role
 )
 ON CONFLICT (user_id) DO NOTHING;
+
